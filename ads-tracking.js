@@ -267,10 +267,10 @@
   /* === پایان [MODULE-02: ATTRIBUTION CAPTURE & 90-DAY RETENTION ENGINE] === */
 
 
-  /* ==========================================================================
+ /* ==========================================================================
      === شروع [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE (EEA + GB + CH)] ===
      راهنما: تنظیم پیش‌فرض رضایت کاربر قبل از لود تگ گوگل/GTM با محدوده
-     اروپا، ارسال رویدادهای dataLayer هنگام پذیرش/رد و حفظ انتخاب کاربر.
+     اروپا، پشتیبانی از انتخاب جداگانه آمار و تبلیغات و ارسال رویدادهای dataLayer.
      ========================================================================== */
   function ensureGtagQueue() {
     window.dataLayer = window.dataLayer || [];
@@ -356,14 +356,16 @@
     }
   }
 
-  function applyUserConsentChoice(grantAll) {
+  function applyGranularConsentChoice(analyticsAllowed, advertisingAllowed) {
     ensureGtagQueue();
-    const status = grantAll ? "granted" : "denied";
+    const analyticsStatus = analyticsAllowed ? "granted" : "denied";
+    const adsStatus = advertisingAllowed ? "granted" : "denied";
+
     const record = {
-      ad_storage: status,
-      analytics_storage: status,
-      ad_user_data: status,
-      ad_personalization: status,
+      ad_storage: adsStatus,
+      analytics_storage: analyticsStatus,
+      ad_user_data: adsStatus,
+      ad_personalization: adsStatus,
       decided: true,
       updated_at: formatIstanbulTime(Date.now())
     };
@@ -377,8 +379,10 @@
       ad_personalization: record.ad_personalization
     });
 
-    if (grantAll) {
+    if (analyticsAllowed) {
       window.dataLayer.push({ event: "consent_accepted_analytics" });
+    }
+    if (advertisingAllowed) {
       window.dataLayer.push({ event: "consent_accepted_advertising" });
     } else {
       window.dataLayer.push({ event: "consent_rejected_advertising" });
@@ -387,8 +391,338 @@
     hideConsentBanner();
     return getConsentState();
   }
+
+  function applyUserConsentChoice(grantAll) {
+    return applyGranularConsentChoice(Boolean(grantAll), Boolean(grantAll));
+  }
   /* === پایان [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE (EEA + GB + CH)] === */
 
+
+  /* ==========================================================================
+     === شروع [MODULE-04: TWO-LAYER HIGH-CONVERSION 3-LANG CONSENT BANNER] ===
+     راهنما: بنر دو مرحله‌ای با دکمه برجسته «پذیرش همه» و لینک ظریف «گزینه‌های انتخابی»
+     دارای data-nosnippet، بدون پس‌زمینه مات و بدون پرش صفحه در موبایل.
+     ========================================================================== */
+  const CONSENT_TEXTS = {
+    en: {
+      title: "Privacy & Cookies",
+      desc: "We use cookies to show accurate wholesale prices, keep your cart saved, and improve our catalog.",
+      acceptAll: "Accept All",
+      manage: "Manage Options",
+      essentialTitle: "Essential Cookies",
+      essentialDesc: "Required for cart, currency & site functions",
+      alwaysOn: "Always On",
+      analyticsTitle: "Analytics",
+      analyticsDesc: "Helps us improve catalog speed and products",
+      adsTitle: "Advertising",
+      adsDesc: "Measures ad effectiveness and relevant offers",
+      saveChoices: "Save Preferences"
+    },
+    it: {
+      title: "Privacy e Cookie",
+      desc: "Utilizziamo i cookie per salvare il tuo carrello all'ingrosso, mostrare i prezzi corretti e migliorare il catalogo.",
+      acceptAll: "Accetta Tutti",
+      manage: "Gestisci Opzioni",
+      essentialTitle: "Cookie Essenziali",
+      essentialDesc: "Necessari per carrello, valuta e funzioni base",
+      alwaysOn: "Sempre Attivi",
+      analyticsTitle: "Statistiche",
+      analyticsDesc: "Ci aiuta a migliorare velocità e catalogo",
+      adsTitle: "Pubblicità",
+      adsDesc: "Misura l'efficacia degli annunci e delle offerte",
+      saveChoices: "Salva Preferenze"
+    },
+    es: {
+      title: "Privacidad y Cookies",
+      desc: "Usamos cookies para guardar tu carrito mayorista, mostrar precios exactos y mejorar nuestro catálogo.",
+      acceptAll: "Aceptar Todo",
+      manage: "Gestionar Opciones",
+      essentialTitle: "Cookies Esenciales",
+      essentialDesc: "Necesarias para carrito, moneda y funciones básicas",
+      alwaysOn: "Siempre Activas",
+      analyticsTitle: "Analítica",
+      analyticsDesc: "Nos ayuda a mejorar la velocidad y el catálogo",
+      adsTitle: "Publicidad",
+      adsDesc: "Mide el rendimiento de anuncios y ofertas",
+      saveChoices: "Guardar Preferencias"
+    }
+  };
+
+  function injectConsentBannerStyles() {
+    if (document.getElementById("paradise-consent-banner-css")) return;
+    const style = document.createElement("style");
+    style.id = "paradise-consent-banner-css";
+    style.textContent = `
+      .paradise-consent-banner {
+        position: fixed;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        width: calc(100% - 24px);
+        max-width: 440px;
+        z-index: 5600;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1.5px solid #d4af37;
+        border-radius: 16px;
+        padding: 14px 16px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-sizing: border-box;
+      }
+      .paradise-consent-title {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: #facc15;
+      }
+      .paradise-consent-desc {
+        font-size: 0.77rem;
+        line-height: 1.48;
+        color: #e2e8f0;
+      }
+      .paradise-consent-primary-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .paradise-consent-btn-accept {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #e5c158 0%, #d4af37 100%);
+        color: #090d16;
+        font-size: 0.84rem;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.32);
+      }
+      .paradise-consent-btn-manage {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 3px 8px;
+      }
+      .paradise-consent-prefs {
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 2px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(148, 163, 184, 0.22);
+      }
+      .paradise-consent-prefs.open {
+        display: flex;
+      }
+      .paradise-consent-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #1e293b;
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      .paradise-consent-row-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .paradise-consent-row-title {
+        font-size: 0.77rem;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+      .paradise-consent-row-desc {
+        font-size: 0.69rem;
+        color: #94a3b8;
+      }
+      .paradise-consent-always {
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: #4ade80;
+        white-space: nowrap;
+      }
+      .paradise-consent-switch {
+        width: 18px;
+        height: 18px;
+        accent-color: #d4af37;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .paradise-consent-prefs-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .paradise-consent-btn-save {
+        flex: 1;
+        padding: 9px 10px;
+        border-radius: 9px;
+        border: 1px solid #64748b;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .paradise-consent-btn-accept-small {
+        flex: 1;
+        padding: 9px 10px;
+        border-radius: 9px;
+        border: none;
+        background: #d4af37;
+        color: #090d16;
+        font-size: 0.77rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function hideConsentBanner() {
+    const el = document.getElementById("paradise-consent-banner");
+    if (el) el.remove();
+  }
+
+  function renderConsentBanner(forceShow) {
+    const existingRecord = getStoredConsentRecord();
+    if (!forceShow && existingRecord) return;
+    if (!document.body) return;
+
+    injectConsentBannerStyles();
+    hideConsentBanner();
+
+    const lang = getActiveSiteLang();
+    const txt = CONSENT_TEXTS[lang] || CONSENT_TEXTS.en;
+
+    const banner = document.createElement("div");
+    banner.id = "paradise-consent-banner";
+    banner.className = "paradise-consent-banner";
+    banner.setAttribute("data-nosnippet", "");
+    banner.setAttribute("role", "region");
+    banner.setAttribute("aria-label", txt.title);
+
+    banner.innerHTML = `
+      <div class="paradise-consent-title" id="paradise-consent-title"></div>
+      <div class="paradise-consent-desc" id="paradise-consent-desc"></div>
+
+      <div class="paradise-consent-primary-actions" id="paradise-consent-primary">
+        <button type="button" class="paradise-consent-btn-accept" id="btn-consent-accept"></button>
+        <button type="button" class="paradise-consent-btn-manage" id="btn-consent-manage"></button>
+      </div>
+
+      <div class="paradise-consent-prefs" id="paradise-consent-prefs">
+        <div class="paradise-consent-row">
+          <div class="paradise-consent-row-text">
+            <span class="paradise-consent-row-title" id="lbl-consent-ess-title"></span>
+            <span class="paradise-consent-row-desc" id="lbl-consent-ess-desc"></span>
+          </div>
+          <span class="paradise-consent-always" id="lbl-consent-always"></span>
+        </div>
+
+        <label class="paradise-consent-row">
+          <div class="paradise-consent-row-text">
+            <span class="paradise-consent-row-title" id="lbl-consent-ana-title"></span>
+            <span class="paradise-consent-row-desc" id="lbl-consent-ana-desc"></span>
+          </div>
+          <input type="checkbox" class="paradise-consent-switch" id="chk-consent-analytics" />
+        </label>
+
+        <label class="paradise-consent-row">
+          <div class="paradise-consent-row-text">
+            <span class="paradise-consent-row-title" id="lbl-consent-ads-title"></span>
+            <span class="paradise-consent-row-desc" id="lbl-consent-ads-desc"></span>
+          </div>
+          <input type="checkbox" class="paradise-consent-switch" id="chk-consent-ads" />
+        </label>
+
+        <div class="paradise-consent-prefs-actions">
+          <button type="button" class="paradise-consent-btn-save" id="btn-consent-save"></button>
+          <button type="button" class="paradise-consent-btn-accept-small" id="btn-consent-accept-prefs"></button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(banner);
+    updateBannerTexts(lang);
+
+    const chkAna = document.getElementById("chk-consent-analytics");
+    const chkAds = document.getElementById("chk-consent-ads");
+    if (existingRecord) {
+      if (chkAna) chkAna.checked = existingRecord.analytics_storage === "granted";
+      if (chkAds) chkAds.checked = existingRecord.ad_storage === "granted";
+    } else {
+      if (chkAna) chkAna.checked = false;
+      if (chkAds) chkAds.checked = false;
+    }
+
+    document.getElementById("btn-consent-accept")?.addEventListener("click", function () {
+      applyUserConsentChoice(true);
+    });
+
+    document.getElementById("btn-consent-accept-prefs")?.addEventListener("click", function () {
+      applyUserConsentChoice(true);
+    });
+
+    document.getElementById("btn-consent-manage")?.addEventListener("click", function () {
+      const primary = document.getElementById("paradise-consent-primary");
+      const prefs = document.getElementById("paradise-consent-prefs");
+      if (primary) primary.style.display = "none";
+      if (prefs) prefs.classList.add("open");
+    });
+
+    document.getElementById("btn-consent-save")?.addEventListener("click", function () {
+      const allowAna = Boolean(chkAna && chkAna.checked);
+      const allowAds = Boolean(chkAds && chkAds.checked);
+      applyGranularConsentChoice(allowAna, allowAds);
+    });
+  }
+
+  function updateBannerTexts(langCode) {
+    const banner = document.getElementById("paradise-consent-banner");
+    if (!banner) return;
+    const lang = (langCode || getActiveSiteLang() || "en").toLowerCase();
+    const txt = CONSENT_TEXTS[lang] || CONSENT_TEXTS.en;
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    set("paradise-consent-title", txt.title);
+    set("paradise-consent-desc", txt.desc);
+    set("btn-consent-accept", txt.acceptAll);
+    set("btn-consent-manage", txt.manage);
+    set("lbl-consent-ess-title", txt.essentialTitle);
+    set("lbl-consent-ess-desc", txt.essentialDesc);
+    set("lbl-consent-always", txt.alwaysOn);
+    set("lbl-consent-ana-title", txt.analyticsTitle);
+    set("lbl-consent-ana-desc", txt.analyticsDesc);
+    set("lbl-consent-ads-title", txt.adsTitle);
+    set("lbl-consent-ads-desc", txt.adsDesc);
+    set("btn-consent-save", txt.saveChoices);
+    set("btn-consent-accept-prefs", txt.acceptAll);
+  }
+
+  function bindLanguageSwitchSync() {
+    document.addEventListener("click", function (e) {
+      const langBtn = e.target && e.target.closest ? e.target.closest("#lang-dropdown-menu [data-lang]") : null;
+      if (!langBtn) return;
+      const newLang = langBtn.getAttribute("data-lang") || "en";
+      updateBannerTexts(newLang);
+    });
+  }
+  /* === پایان [MODULE-04: TWO-LAYER HIGH-CONVERSION 3-LANG CONSENT BANNER] === */
 
   /* ==========================================================================
      === شروع [MODULE-04: SEO-SAFE 3-LANG CONSENT BANNER (NO BLUR, NO JUMP)] ===
