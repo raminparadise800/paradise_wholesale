@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * PARADISE WHOLESALE CLOTHING ISTANBUL
- * File: ads-tracking.js (Phase 1 — Attribution 90-Day Storage & Consent Mode v2)
+ * File: ads-tracking.js (Phase 1 — 90-Day Attribution, Cookie Sync & Consent v2)
  * ============================================================================
  */
 
@@ -9,15 +9,23 @@
   "use strict";
 
   /* ==========================================================================
-     === شروع [MODULE-01: CONFIG, SAFE STORAGE & ISTANBUL TIME FORMATTER] ===
-     راهنما: تنظیمات کلیدهای حافظه مرورگر، بازه نگهداری ۹۰ روزه و تبدیل دقیق
-     زمان به منطقه زمانی رسمی ترکیه (+03:00) مستقل از ساعت دستگاه کاربر.
+     === شروع [MODULE-01: CONFIG, SAFE STORAGE, COOKIE & ISTANBUL TIME] ===
+     راهنما: تنظیمات کلیدهای حافظه، کوکی اختصاصی دامنه (۹۰ روزه)، منطقه زمانی
+     رسمی ترکیه (+03:00) و فهرست کشورهای اروپایی برای استاندارد رضایت گوگل.
      ========================================================================== */
   const ATTRIBUTION_STORAGE_KEY = "paradise_ads_attribution_v1";
+  const ATTRIBUTION_COOKIE_NAME = "pw_ads_attr_v1";
   const CONSENT_STORAGE_KEY = "paradise_consent_mode_v2";
   const RETENTION_DAYS = 90;
   const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
   const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+  const EEA_UK_CH_REGIONS = [
+    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
+    "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU",
+    "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+    "GB", "CH"
+  ];
 
   const TRACKED_PARAMS = [
     "gclid",
@@ -50,6 +58,41 @@
   function safeStorageRemove(key) {
     try {
       localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  function writeFirstPartyCookie(name, valueObj, days) {
+    try {
+      const expires = new Date(Date.now() + days * 86400000).toUTCString();
+      const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie =
+        name +
+        "=" +
+        encodeURIComponent(JSON.stringify(valueObj)) +
+        "; expires=" +
+        expires +
+        "; path=/; SameSite=Lax" +
+        secureFlag;
+    } catch (e) {}
+  }
+
+  function readFirstPartyCookie(name) {
+    try {
+      const prefix = name + "=";
+      const parts = String(document.cookie || "").split(";");
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i].trim();
+        if (part.indexOf(prefix) === 0) {
+          return JSON.parse(decodeURIComponent(part.slice(prefix.length)));
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function deleteFirstPartyCookie(name) {
+    try {
+      document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax";
     } catch (e) {}
   }
 
@@ -100,22 +143,29 @@
       return "/";
     }
   }
-  /* === پایان [MODULE-01: CONFIG, SAFE STORAGE & ISTANBUL TIME FORMATTER] === */
+  /* === پایان [MODULE-01: CONFIG, SAFE STORAGE, COOKIE & ISTANBUL TIME] === */
 
 
   /* ==========================================================================
      === شروع [MODULE-02: ATTRIBUTION CAPTURE & 90-DAY RETENTION ENGINE] ===
-     راهنما: خواندن پارامترهای تبلیغاتی از آدرس مرورگر، نگهداری تا ۹۰ روز و
-     جلوگیری از پاک شدن اطلاعات در بازدیدهای مستقیم بعدی.
+     راهنما: خواندن پارامترهای تبلیغاتی از آدرس مرورگر، نگهداری همزمان در
+     حافظه مرورگر و کوکی دامنه تا ۹۰ روز و حفظ اطلاعات در بازدیدهای مستقیم.
      ========================================================================== */
   function readValidStoredAttribution() {
-    const stored = safeStorageGet(ATTRIBUTION_STORAGE_KEY);
+    let stored = safeStorageGet(ATTRIBUTION_STORAGE_KEY);
+    if (!stored || typeof stored !== "object") {
+      stored = readFirstPartyCookie(ATTRIBUTION_COOKIE_NAME);
+      if (stored && typeof stored === "object") {
+        safeStorageSet(ATTRIBUTION_STORAGE_KEY, stored);
+      }
+    }
     if (!stored || typeof stored !== "object") return null;
 
     const nowMs = Date.now();
     const expiresMs = Number(stored.expires_at_ms) || 0;
     if (expiresMs > 0 && nowMs > expiresMs) {
       safeStorageRemove(ATTRIBUTION_STORAGE_KEY);
+      deleteFirstPartyCookie(ATTRIBUTION_COOKIE_NAME);
       return null;
     }
     return stored;
@@ -156,7 +206,7 @@
       return existing;
     }
 
-    // اگر کاربر دقیقاً همان صفحه تبلیغاتی قبلی را رفرش کرد، زمان اولیه تغییر نکند
+    // اگر کاربر دقیقاً همان آدرس تبلیغاتی قبلی را رفرش کرد، زمان اولیه حفظ شود
     if (existing && isSameSignalPayload(existing, incoming)) {
       return existing;
     }
@@ -181,11 +231,12 @@
     };
 
     safeStorageSet(ATTRIBUTION_STORAGE_KEY, record);
+    writeFirstPartyCookie(ATTRIBUTION_COOKIE_NAME, record, RETENTION_DAYS);
     return record;
   }
 
   /**
-   * نسخه فشرده فقط شامل فیلدهای غیرخالی (مناسب برای ذخیره در سفارش و انتقال کوتاه به پنل)
+   * نسخه فشرده فقط شامل فیلدهای غیرخالی (مناسب برای سند سفارش و پل انتقال کوتاه)
    */
   function getCompactAttribution() {
     const full = readValidStoredAttribution();
@@ -217,9 +268,9 @@
 
 
   /* ==========================================================================
-     === شروع [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE] ===
-     راهنما: تنظیم وضعیت پیش‌فرض رضایت کاربر قبل از لود تگ گوگل و به‌روزرسانی
-     فوری پس از انتخاب کاربر مطابق استاندارد اروپا.
+     === شروع [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE (EEA + GB + CH)] ===
+     راهنما: تنظیم پیش‌فرض رضایت کاربر قبل از لود تگ گوگل/GTM با محدوده
+     اروپا، ارسال رویدادهای dataLayer هنگام پذیرش/رد و حفظ انتخاب کاربر.
      ========================================================================== */
   function ensureGtagQueue() {
     window.dataLayer = window.dataLayer || [];
@@ -273,12 +324,22 @@
   function initConsentModeV2Default() {
     ensureGtagQueue();
 
+    // پیش‌فرض عمومی برای کاربران خارج از اروپا
+    window.gtag("consent", "default", {
+      ad_storage: "granted",
+      analytics_storage: "granted",
+      ad_user_data: "granted",
+      ad_personalization: "granted"
+    });
+
+    // پیش‌فرض سخت‌گیرانه GDPR برای کشورهای اروپا، بریتانیا و سوئیس
     window.gtag("consent", "default", {
       ad_storage: "denied",
       analytics_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
-      wait_for_update: 500
+      wait_for_update: 500,
+      region: EEA_UK_CH_REGIONS
     });
 
     window.gtag("set", "url_passthrough", true);
@@ -316,16 +377,23 @@
       ad_personalization: record.ad_personalization
     });
 
+    if (grantAll) {
+      window.dataLayer.push({ event: "consent_accepted_analytics" });
+      window.dataLayer.push({ event: "consent_accepted_advertising" });
+    } else {
+      window.dataLayer.push({ event: "consent_rejected_advertising" });
+    }
+
     hideConsentBanner();
     return getConsentState();
   }
-  /* === پایان [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE] === */
+  /* === پایان [MODULE-03: GOOGLE CONSENT MODE V2 ENGINE (EEA + GB + CH)] === */
 
 
   /* ==========================================================================
-     === شروع [MODULE-04: 3-LANGUAGE COMPACT CONSENT BANNER UI] ===
-     راهنما: بنر ظریف و غیرمزاحم ۳ زبانه هماهنگ با ظاهر سایت (انگلیسی/ایتالیایی/اسپانیایی)
-     که فقط یک بار برای کاربران جدید نمایش داده می‌شود.
+     === شروع [MODULE-04: SEO-SAFE 3-LANG CONSENT BANNER (NO BLUR, NO JUMP)] ===
+     راهنما: بنر پایین‌وسط با data-nosnippet، بدون پس‌زمینه مات و بدون فوکوس
+     خودکار تا اسکرین‌شات تست زنده گوگل شفاف بماند و صفحه به پایین نپرد.
      ========================================================================== */
   const CONSENT_TEXTS = {
     en: {
@@ -355,33 +423,33 @@
     style.textContent = `
       .paradise-consent-banner {
         position: fixed;
-        left: 12px;
-        right: 12px;
+        left: 50%;
         bottom: 12px;
-        max-width: 420px;
+        transform: translateX(-50%);
+        width: calc(100% - 24px);
+        max-width: 440px;
         z-index: 5600;
-        background: rgba(9, 13, 22, 0.96);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: #0f172a;
         color: #f8fafc;
-        border: 1.5px solid rgba(212, 175, 55, 0.55);
+        border: 1.5px solid #d4af37;
         border-radius: 14px;
         padding: 12px 14px;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
         font-family: 'Plus Jakarta Sans', sans-serif;
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 8px;
+        box-sizing: border-box;
       }
       .paradise-consent-title {
-        font-size: 0.82rem;
+        font-size: 0.84rem;
         font-weight: 800;
-        color: #d4af37;
+        color: #facc15;
       }
       .paradise-consent-desc {
-        font-size: 0.74rem;
+        font-size: 0.75rem;
         line-height: 1.45;
-        color: #cbd5e1;
+        color: #e2e8f0;
       }
       .paradise-consent-actions {
         display: flex;
@@ -391,23 +459,23 @@
       }
       .paradise-consent-btn-accept {
         flex: 1;
-        padding: 8px 12px;
+        padding: 9px 12px;
         border-radius: 9px;
         border: none;
         background: #d4af37;
         color: #090d16;
-        font-size: 0.76rem;
+        font-size: 0.78rem;
         font-weight: 800;
         cursor: pointer;
       }
       .paradise-consent-btn-reject {
         flex: 1;
-        padding: 8px 12px;
+        padding: 9px 12px;
         border-radius: 9px;
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        background: rgba(255, 255, 255, 0.08);
-        color: #e2e8f0;
-        font-size: 0.75rem;
+        border: 1px solid #64748b;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 0.76rem;
         font-weight: 700;
         cursor: pointer;
       }
@@ -433,7 +501,8 @@
     const banner = document.createElement("div");
     banner.id = "paradise-consent-banner";
     banner.className = "paradise-consent-banner";
-    banner.setAttribute("role", "dialog");
+    banner.setAttribute("data-nosnippet", "");
+    banner.setAttribute("role", "region");
     banner.setAttribute("aria-label", txt.title);
 
     banner.innerHTML = `
@@ -480,12 +549,12 @@
       updateBannerTexts(newLang);
     });
   }
-  /* === پایان [MODULE-04: 3-LANGUAGE COMPACT CONSENT BANNER UI] === */
+  /* === پایان [MODULE-04: SEO-SAFE 3-LANG CONSENT BANNER (NO BLUR, NO JUMP)] === */
 
 
   /* ==========================================================================
      === شروع [MODULE-05: PUBLIC API & IMMEDIATE EXECUTION] ===
-     راهنما: اجرای فوری در بالای صفحه + در دسترس قرار دادن توابع تمیز برای فاز ۲.
+     راهنما: اجرای فوری در بالای صفحه + توابع تمیز قابل استفاده در فاز ۲.
      ========================================================================== */
   initConsentModeV2Default();
   captureAttributionFromUrl();
