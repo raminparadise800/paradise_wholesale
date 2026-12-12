@@ -3147,7 +3147,8 @@ export function fireDirectWhatsappClickEvent() {
 /* ==========================================================================
    === شروع [MODULE-07: INSTANT BOOT, LIVE ORDER SYNC & ACCOUNTING EXPORT] (ماژول ۷) ===
    راهنما: نمایش آنی منوها و لوگو بدون صفحه خالی (Instant Boot Cache + Skeleton)،
-   اجرای غیرمسدودکننده نرخ ارز، همگام‌سازی زنده سفارش و انتقال هوشمند به فاکتورساز.
+   اجرای غیرمسدودکننده نرخ ارز، همگام‌سازی زنده سفارش، ردیابی تبلیغات فاز ۲
+   و انتقال هوشمند به فاکتورساز.
    ========================================================================== */
 
 const OFFICIAL_SOCIAL_SVGS = {
@@ -3164,6 +3165,143 @@ const INVOICE_PANEL_BASE_URL = "https://raminparadise800.github.io/Paradise_pane
 const INSTANT_BOOT_CACHE_KEY = "paradise_instant_boot_v1";
 
 let liveSyncTimer = null;
+
+/* ==========================================================================
+   === توابع کمکی ردیابی تبلیغات، رضایت کاربر و رویداد تبدیل (فاز ۲) ===
+   ========================================================================== */
+
+function getAdsTrackingBridge() {
+  return window.ParadiseAdsTracking && typeof window.ParadiseAdsTracking === "object"
+    ? window.ParadiseAdsTracking
+    : null;
+}
+
+function stripEmptyAttributionFields(attr) {
+  if (!attr || typeof attr !== "object") return null;
+  const clean = {};
+  const textFields = [
+    "gclid",
+    "gbraid",
+    "wbraid",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "site_lang",
+    "captured_at"
+  ];
+
+  for (let i = 0; i < textFields.length; i++) {
+    const key = textFields[i];
+    const val = String(attr[key] || "").trim();
+    if (val) clean[key] = val;
+  }
+
+  if (attr.landing_page) {
+    const cleanPath = String(attr.landing_page).split("?")[0].split("#")[0].trim();
+    if (cleanPath) clean.landing_page = cleanPath;
+  }
+
+  if (Number(attr.captured_at_ms) > 0) {
+    clean.captured_at_ms = Number(attr.captured_at_ms);
+  }
+
+  return Object.keys(clean).length > 0 ? clean : null;
+}
+
+function buildOrderConsentSnapshot() {
+  const bridge = getAdsTrackingBridge();
+  if (!bridge || typeof bridge.getConsentState !== "function") return null;
+  const cs = bridge.getConsentState();
+  if (!cs || typeof cs !== "object") return null;
+
+  return {
+    ad_storage: cs.ad_storage === "granted" ? "granted" : "denied",
+    analytics_storage: cs.analytics_storage === "granted" ? "granted" : "denied",
+    ad_user_data: cs.ad_user_data === "granted" ? "granted" : "denied",
+    ad_personalization: cs.ad_personalization === "granted" ? "granted" : "denied",
+    ad_user_data_upper: cs.ad_user_data_upper === "GRANTED" ? "GRANTED" : "DENIED",
+    ad_personalization_upper: cs.ad_personalization_upper === "GRANTED" ? "GRANTED" : "DENIED",
+    decided: Boolean(cs.decided),
+    updated_at: String(cs.updated_at || "")
+  };
+}
+
+function buildCompactConsentForExport(consentObj) {
+  if (!consentObj || typeof consentObj !== "object") return null;
+  const adUserUpper =
+    consentObj.ad_user_data_upper === "GRANTED" || consentObj.ad_user_data === "granted"
+      ? "GRANTED"
+      : "DENIED";
+  const adPersUpper =
+    consentObj.ad_personalization_upper === "GRANTED" || consentObj.ad_personalization === "granted"
+      ? "GRANTED"
+      : "DENIED";
+
+  const compact = {
+    ad_user_data: adUserUpper,
+    ad_personalization: adPersUpper
+  };
+  if (consentObj.updated_at) compact.updated_at = String(consentObj.updated_at);
+  return compact;
+}
+
+function fireWholesaleCartSubmitConversion(stats, orderCode) {
+  const finalVal = Number(stats.finalTotal) || 0;
+  const currencyCode = coreState.currency || "USD";
+  const langCode = coreState.lang || "en";
+
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: "Wholesale_Cart_Submit",
+      transaction_id: orderCode,
+      order_id: orderCode,
+      value: finalVal,
+      currency: currencyCode,
+      items_count: coreState.cart.length,
+      total_packs: stats.totalPacks,
+      total_pieces: stats.totalPieces,
+      site_lang: langCode
+    });
+  } catch (e) {}
+
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "Wholesale_Cart_Submit", {
+        transaction_id: orderCode,
+        value: finalVal,
+        currency: currencyCode,
+        items_count: coreState.cart.length,
+        total_packs: stats.totalPacks,
+        total_pieces: stats.totalPieces,
+        site_lang: langCode
+      });
+    }
+  } catch (e) {}
+
+  try {
+    if (typeof fireGoogleAdsOrderConversion === "function") {
+      fireGoogleAdsOrderConversion(finalVal, orderCode);
+    }
+  } catch (e) {}
+}
+
+function hydrateTrackingMetaFromFirestoreInBackground(orderCode) {
+  if (!orderCode || !/^ORD-\d+$/i.test(orderCode)) return;
+  getDoc(doc(db, "orders", orderCode))
+    .then((snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() || {};
+      coreState.activeOrderTrackingMeta = {
+        order_id: data.order_id || data.orderCode || orderCode,
+        initial_created_at: data.initial_created_at || "",
+        attribution: stripEmptyAttributionFields(data.attribution),
+        consent: data.consent && typeof data.consent === "object" ? data.consent : null
+      };
+    })
+    .catch(() => {});
+}
 
 export function getUnifiedWhatsAppInfo() {
   const pub = coreState.publicConfig;
@@ -3373,6 +3511,7 @@ function getOrCreateStableOrderCode() {
   return setStableActiveOrderCode(`ORD-${Math.floor(10000 + Math.random() * 90000)}`);
 }
 
+// قانون حیاتی ویرایش سبد: فقط اقلام و مبالغ آپدیت می‌شوند؛ attribution، consent و زمان ساخت اولیه دست‌نخورده می‌مانند
 function pushActiveOrderSnapshotToFirestore() {
   const orderCode = coreState.activeOrderCode;
   if (!orderCode || !/^ORD-\d+$/i.test(orderCode) || coreState.cart.length === 0) return;
@@ -3481,8 +3620,9 @@ export function buildAccountingExportPayload() {
     };
   });
 
-  return {
+  const exportPayload = {
     websiteOrderId,
+    order_id: websiteOrderId,
     invoiceType: "wholesale",
     fromWebsite: true,
     currency: currencySymbol,
@@ -3493,6 +3633,29 @@ export function buildAccountingExportPayload() {
     shippingCost: 0,
     items
   };
+
+  // افزودن فشرده و فقط‌خواندنی فیلدهای غیرخالی تبلیغاتی و رضایت کاربر به بسته انتقال
+  const meta =
+    coreState.activeOrderTrackingMeta &&
+    coreState.activeOrderTrackingMeta.order_id === websiteOrderId
+      ? coreState.activeOrderTrackingMeta
+      : null;
+
+  if (meta) {
+    if (meta.initial_created_at) {
+      exportPayload.initial_created_at = meta.initial_created_at;
+    }
+    const cleanAttr = stripEmptyAttributionFields(meta.attribution);
+    if (cleanAttr) {
+      exportPayload.attribution = cleanAttr;
+    }
+    const compactConsent = buildCompactConsentForExport(meta.consent);
+    if (compactConsent) {
+      exportPayload.consent = compactConsent;
+    }
+  }
+
+  return exportPayload;
 }
 
 export function computeOrderFingerprint(payload) {
@@ -3637,14 +3800,30 @@ export async function submitCartOrderToWhatsApp() {
   }
 
   const submitBtn = document.getElementById("btn-submit-whatsapp-order");
+  if (submitBtn) submitBtn.disabled = true;
+
   const stats = calculateSteppedCartTotals();
   const buyerName = (document.getElementById("cart-buyer-name")?.value || "").trim() || "Wholesale Buyer";
   const buyerCountry = (document.getElementById("cart-buyer-country")?.value || "").trim() || "International";
 
   const orderCode = getOrCreateStableOrderCode();
+  const orderRef = doc(db, "orders", orderCode);
   const nowIso = new Date().toISOString();
+  const trackingBridge = getAdsTrackingBridge();
 
-  fireGoogleAdsOrderConversion(stats.finalTotal, orderCode);
+  // بررسی وجود قبلی سفارش تا هنگام ویرایش سبد، فیلدهای تبلیغاتی و زمان اولیه بازنویسی نشوند
+  let existingData = null;
+  try {
+    const existingSnap = await Promise.race([
+      getDoc(orderRef),
+      new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+    ]);
+    if (existingSnap && existingSnap.exists()) {
+      existingData = existingSnap.data() || {};
+    }
+  } catch (e) {
+    console.warn("Order lookup before submit warning:", e.message);
+  }
 
   const orderPayload = {
     orderCode,
@@ -3661,19 +3840,67 @@ export async function submitCartOrderToWhatsApp() {
     totalAmount: stats.finalTotal,
     status: "pending_whatsapp",
     items: coreState.cart,
-    updatedAtIso: nowIso,
-    createdAt: serverTimestamp()
+    updatedAtIso: nowIso
   };
 
-  if (submitBtn) submitBtn.disabled = true;
+  if (!existingData) {
+    // ثبت اولیه سفارش: ذخیره دائمی order_id، زمان اولیه، attribution و consent
+    const initialCreatedAt =
+      trackingBridge && typeof trackingBridge.formatIstanbulTime === "function"
+        ? trackingBridge.formatIstanbulTime(new Date())
+        : nowIso;
 
+    orderPayload.order_id = orderCode;
+    orderPayload.initial_created_at = initialCreatedAt;
+    orderPayload.createdAt = serverTimestamp();
+
+    let capturedAttr = null;
+    let capturedConsent = null;
+
+    if (!coreState.isAdminLoggedIn) {
+      if (trackingBridge && typeof trackingBridge.getCompactAttribution === "function") {
+        capturedAttr = stripEmptyAttributionFields(trackingBridge.getCompactAttribution());
+      }
+      capturedConsent = buildOrderConsentSnapshot();
+
+      if (capturedAttr) orderPayload.attribution = capturedAttr;
+      if (capturedConsent) orderPayload.consent = capturedConsent;
+    }
+
+    coreState.activeOrderTrackingMeta = {
+      order_id: orderCode,
+      initial_created_at: initialCreatedAt,
+      attribution: capturedAttr,
+      consent: capturedConsent
+    };
+  } else {
+    // ویرایش سفارش قبلی: عدم دستکاری attribution، consent و زمان ساخت اولیه
+    if (!existingData.order_id) {
+      orderPayload.order_id = orderCode;
+    }
+    coreState.activeOrderTrackingMeta = {
+      order_id: existingData.order_id || existingData.orderCode || orderCode,
+      initial_created_at: existingData.initial_created_at || "",
+      attribution: stripEmptyAttributionFields(existingData.attribution),
+      consent: existingData.consent && typeof existingData.consent === "object" ? existingData.consent : null
+    };
+  }
+
+  let savedSuccessfully = false;
   try {
-    await Promise.race([
-      setDoc(doc(db, "orders", orderCode), orderPayload, { merge: true }),
-      new Promise((resolve) => setTimeout(resolve, 4000))
+    const saveStatus = await Promise.race([
+      setDoc(orderRef, orderPayload, { merge: true }).then(() => "saved"),
+      new Promise((resolve) => setTimeout(() => resolve("timeout"), 4000))
     ]);
+    savedSuccessfully = saveStatus === "saved";
   } catch (e) {
     console.warn("Order save fallback:", e.message);
+  }
+
+  // شلیک رویداد تبدیل اختصاصی دقیقاً پس از ذخیره موفق در دیتابیس و پیش از باز شدن واتس‌اپ
+  if (savedSuccessfully) {
+    fireWholesaleCartSubmitConversion(stats, orderCode);
+    await new Promise((resolve) => setTimeout(resolve, 180));
   }
 
   if (submitBtn) submitBtn.disabled = false;
@@ -3751,6 +3978,13 @@ export async function loadSharedOrderFromUrlIfPresent(
         loadedBuyerCountry = data.buyerCountry || "";
         coreState.lastExportedFingerprint = data.lastExportedFingerprint || "";
         coreState.lastExportedAt = data.lastExportedAt || "";
+
+        coreState.activeOrderTrackingMeta = {
+          order_id: data.order_id || data.orderCode || orderCode,
+          initial_created_at: data.initial_created_at || "",
+          attribution: stripEmptyAttributionFields(data.attribution),
+          consent: data.consent && typeof data.consent === "object" ? data.consent : null
+        };
 
         if (data.currency === "EUR" || data.currency === "USD") {
           orderCurrency = data.currency;
@@ -3937,6 +4171,7 @@ export async function initParadiseCatalogCore() {
       const savedOrder = (localStorage.getItem("paradise_active_order_code") || "").trim().toUpperCase();
       if (savedOrder && /^ORD-\d+$/i.test(savedOrder) && coreState.cart.length > 0) {
         coreState.activeOrderCode = savedOrder;
+        hydrateTrackingMetaFromFirestoreInBackground(savedOrder);
       }
     } catch (e) {}
   }
