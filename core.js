@@ -4127,8 +4127,8 @@ export function bindCartAndWhatsappEvents() {
 
   document.getElementById("btn-submit-whatsapp-order")?.addEventListener("click", submitCartOrderToWhatsApp);
   document.getElementById("floating-whatsapp-btn")?.addEventListener("click", fireDirectWhatsappClickEvent);
+  document.getElementById("footer-wa-link")?.addEventListener("click", fireDirectWhatsappClickEvent);
 }
-
 export function renderEntireCatalogView(triggerNudge = false) {
   updateBackButtonVisibility();
   renderVisualCategoryCards();
