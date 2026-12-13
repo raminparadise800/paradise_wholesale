@@ -3035,13 +3035,31 @@ export function renderSteppedCartUI() {
   const listEl = document.getElementById("cart-items-list");
   if (listEl) {
     if (coreState.cart.length === 0) {
+      const browseLabels = {
+        en: "Browse Catalog",
+        it: "Esplora il Catalogo",
+        es: "Explorar Catálogo"
+      };
+      const browseTxt = browseLabels[coreState.lang] || browseLabels.en;
       listEl.innerHTML = `
-        <div style="text-align:center; padding:36px 14px; color:var(--text-muted); font-size:0.84rem;">
-          ${t("emptyCartMsg")}
+        <div style="text-align:center; padding:42px 18px; color:var(--text-muted); display:flex; flex-direction:column; align-items:center; gap:14px;">
+          <div style="font-size:2.4rem; line-height:1;">🛒</div>
+          <div style="font-size:0.86rem; font-weight:700; color:var(--text-main);">
+            ${t("emptyCartMsg")}
+          </div>
+          <button
+            type="button"
+            id="btn-empty-cart-browse"
+            style="padding:11px 22px; border-radius:12px; border:1.5px solid var(--gold); background:var(--bg-dark); color:var(--gold); font-size:0.84rem; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(9,13,22,0.18);"
+          >
+            🛍️ ${browseTxt}
+          </button>
         </div>
       `;
-    } else {
-      listEl.innerHTML = coreState.cart
+      document.getElementById("btn-empty-cart-browse")?.addEventListener("click", () => {
+        document.getElementById("cart-drawer-backdrop")?.classList.remove("open");
+      });
+    } else {      listEl.innerHTML = coreState.cart
         .map((item, idx) => {
           const itemPcs = item.packs * item.pcsPerPack;
           const displayBaseUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
@@ -3087,6 +3105,14 @@ export function renderSteppedCartUI() {
   const feeRow = document.getElementById("cart-small-order-fee-row");
   if (feeRow) {
     feeRow.style.display = stats.smallOrderFee > 0 ? "flex" : "none";
+  }
+   const isCartEmpty = coreState.cart.length === 0;
+  const submitWaBtn = document.getElementById("btn-submit-whatsapp-order");
+  if (submitWaBtn) {
+    submitWaBtn.disabled = isCartEmpty;
+    if (submitWaBtn.parentElement) {
+      submitWaBtn.parentElement.style.display = isCartEmpty ? "none" : "";
+    }
   }
 
   if (typeof renderAdminInvoiceExportBox === "function") {
