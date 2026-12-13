@@ -2984,6 +2984,14 @@ export function renderSteppedCartUI() {
   if (bottomBar) {
     bottomBar.classList.toggle("visible", stats.totalPieces > 0);
   }
+   const floatWaBtn = document.getElementById("floating-whatsapp-btn");
+  if (floatWaBtn) {
+    if (stats.totalPieces > 0) {
+      floatWaBtn.style.setProperty("display", "none", "important");
+    } else {
+      floatWaBtn.style.removeProperty("display");
+    }
+  }
   if (bottomPcs) {
     bottomPcs.textContent = `${stats.totalPacks} ${t("packsUnit")} (${stats.totalPieces} ${t("pcsUnit")})`;
   }
