@@ -3125,56 +3125,26 @@ export function renderSteppedCartUI() {
 }
 
 export function initGoogleAdsAndAnalyticsTag() {
-  const ga4Id = (coreState.publicConfig.ga4MeasurementId || "").trim();
-  const gadsId = (coreState.publicConfig.googleAdsId || "").trim();
-  const primaryTagId = gadsId || ga4Id;
-  if (!primaryTagId || window._paradiseGtagLoaded) return;
-
-  window._paradiseGtagLoaded = true;
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function () {
-    window.dataLayer.push(arguments);
-  };
-  window.gtag("js", new Date());
-  if (ga4Id) window.gtag("config", ga4Id);
-  if (gadsId) window.gtag("config", gadsId);
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryTagId)}`;
-  document.head.appendChild(script);
 }
 
 export function fireGoogleAdsOrderConversion(orderTotalAmount, orderCode) {
-  if (typeof window.gtag !== "function") return;
-  const gadsId = (coreState.publicConfig.googleAdsId || "").trim();
-  const gadsLabel = (coreState.publicConfig.googleAdsConversionLabel || "").trim();
-  const activeCurrency = coreState.currency === "EUR" ? "EUR" : "USD";
-
-  if (gadsId && gadsLabel) {
-    window.gtag("event", "conversion", {
-      send_to: `${gadsId}/${gadsLabel}`,
-      value: Number(orderTotalAmount) || 1.0,
-      currency: activeCurrency,
-      transaction_id: orderCode
-    });
-  }
-
-  window.gtag("event", "purchase_whatsapp_invoice", {
-    value: Number(orderTotalAmount) || 1.0,
-    currency: activeCurrency,
-    transaction_id: orderCode
-  });
+  return;
 }
 
 export function fireDirectWhatsappClickEvent() {
-  if (typeof window.gtag === "function") {
-    window.gtag("event", "whatsapp_direct_chat_click", {
+  try {
+    const activeCurrency = coreState.currency === "EUR" ? "EUR" : "USD";
+    const langCode = coreState.lang || "en";
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: "Direct_WhatsApp_Click",
       event_category: "engagement",
       value: 1.0,
-      currency: coreState.currency === "EUR" ? "EUR" : "USD"
+      currency: activeCurrency,
+      site_lang: langCode
     });
-  }
+  } catch (e) {}
 }
 /* === پایان [MODULE-06: STEPPED CART ENGINE (EUR/USD), LIVE SYNC & GOOGLE ADS] === */
 
@@ -3299,26 +3269,6 @@ function fireWholesaleCartSubmitConversion(stats, orderCode) {
       site_lang: langCode
     });
   } catch (e) {}
-
-  try {
-    if (typeof window.gtag === "function") {
-      window.gtag("event", "Wholesale_Cart_Submit", {
-        transaction_id: orderCode,
-        value: finalVal,
-        currency: currencyCode,
-        items_count: coreState.cart.length,
-        total_packs: stats.totalPacks,
-        total_pieces: stats.totalPieces,
-        site_lang: langCode
-      });
-    }
-  } catch (e) {}
-
-  try {
-    if (typeof fireGoogleAdsOrderConversion === "function") {
-      fireGoogleAdsOrderConversion(finalVal, orderCode);
-    }
-  } catch (e) {}
 }
 
 function hydrateTrackingMetaFromFirestoreInBackground(orderCode) {
@@ -3435,7 +3385,6 @@ export function applyDynamicBrandingAndFooter() {
 /* ==========================================================================
    === سیستم بارگذاری آنی (Instant Boot Cache + Skeleton Placeholders) ===
    ========================================================================== */
-
 function renderInitialCategorySkeletons() {
   const section = document.getElementById("visual-categories-section");
   const grid = document.getElementById("visual-categories-grid");
