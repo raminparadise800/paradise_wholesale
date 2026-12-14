@@ -632,6 +632,18 @@ export function injectResponsiveHeaderAndStepperStyles() {
 export async function initLiveCurrencyAndRegion(hasIncomingOrder = false) {
   injectResponsiveHeaderAndStepperStyles();
 
+  const fetchJsonWithTimeout = async (url, timeoutMs = 3500) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   try {
     const cached = JSON.parse(localStorage.getItem("paradise_fx_cache") || "null");
     const twelveHours = 12 * 60 * 60 * 1000;
@@ -639,16 +651,15 @@ export async function initLiveCurrencyAndRegion(hasIncomingOrder = false) {
       if (!coreState.currencyLockedByOrder) coreState.eurRate = Number(cached.rate);
     } else {
       let freshRate = null;
+
       try {
-        const res = await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR");
-        const data = await res.json();
+        const data = await fetchJsonWithTimeout("https://open.er-api.com/v6/latest/USD", 3500);
         if (data?.rates?.EUR) freshRate = Number(data.rates.EUR);
       } catch (e) {}
 
       if (!freshRate) {
         try {
-          const res2 = await fetch("https://open.er-api.com/v6/latest/USD");
-          const data2 = await res2.json();
+          const data2 = await fetchJsonWithTimeout("https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR", 3500);
           if (data2?.rates?.EUR) freshRate = Number(data2.rates.EUR);
         } catch (e) {}
       }
@@ -657,6 +668,8 @@ export async function initLiveCurrencyAndRegion(hasIncomingOrder = false) {
         if (!coreState.currencyLockedByOrder) coreState.eurRate = freshRate;
         localStorage.setItem("paradise_eur_rate_cached", String(freshRate));
         localStorage.setItem("paradise_fx_cache", JSON.stringify({ rate: freshRate, ts: Date.now() }));
+      } else if (cached && cached.rate > 0.5 && cached.rate < 1.8) {
+        if (!coreState.currencyLockedByOrder) coreState.eurRate = Number(cached.rate);
       }
     }
   } catch (e) {}
@@ -669,11 +682,7 @@ export async function initLiveCurrencyAndRegion(hasIncomingOrder = false) {
       if (cachedRegion && Date.now() - cachedRegion.ts < 24 * 60 * 60 * 1000) {
         isEurope = Boolean(cachedRegion.isEurope);
       } else {
-        const geoRes = await Promise.race([
-          fetch("https://get.geojs.io/v1/ip/country.json"),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("geo timeout")), 2500))
-        ]);
-        const geoData = await geoRes.json();
+        const geoData = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/country.json", 2500);
         const cc = String(geoData?.country || "").toUpperCase();
         isEurope = EUROPEAN_COUNTRY_CODES.has(cc);
         localStorage.setItem("paradise_region_cache", JSON.stringify({ isEurope, cc, ts: Date.now() }));
