@@ -719,11 +719,24 @@ export function injectAndSyncHeaderCurrencyToggle() {
       else parent.appendChild(btn);
 
       btn.addEventListener("click", () => {
+        const hadPriceFilter = coreState.price !== null && !isNaN(coreState.price);
+        let matchedBaseUsd = null;
+
+        if (hadPriceFilter && isProductStageActive()) {
+          const scoped = getProductsInCurrentScopeWithoutPrice();
+          const matched = scoped.find(
+            (p) => convertUsdToDisplay(Number(p.unitPrice)) === Number(coreState.price)
+          );
+          if (matched) matchedBaseUsd = Number(matched.unitPrice);
+        }
+
         coreState.currencyLockedByOrder = false;
         coreState.currency = coreState.currency === "EUR" ? "USD" : "EUR";
         localStorage.setItem("paradise_currency_manual", coreState.currency);
-        coreState.price = null;
+        coreState.price = matchedBaseUsd !== null ? convertUsdToDisplay(matchedBaseUsd) : null;
+
         injectAndSyncHeaderCurrencyToggle();
+        if (hadPriceFilter) syncBrowserHistoryState();
         if (typeof window._paradiseRefreshCurrencyUI === "function") {
           window._paradiseRefreshCurrencyUI();
         }
