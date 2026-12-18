@@ -4021,8 +4021,8 @@ function renderPublishedBlogsTable() {
   tbody.innerHTML = adminState.blogs
     .map((b) => {
       const id = escapeHtml(b.id);
-      const titleEn = escapeHtml(b.title?.en || b.title || "Article");
-      const slugEn = escapeHtml(b.slugs?.en || b.slug || id);
+     const titleEn = escapeHtml(b.title?.en || b.title?.it || b.title?.es || (typeof b.title === "string" ? b.title : "Article"));
+const slugEn = escapeHtml(b.slugs?.en || b.slugs?.it || b.slugs?.es || b.slug || id);
       return `
         <tr>
           <td><img src="${escapeHtml(b.coverImage || "")}" style="width:52px; height:34px; object-fit:cover; border-radius:4px;" /></td>
@@ -4160,7 +4160,118 @@ async function triggerGitHubSeoFactory() {
   await commitFileToGitHub("robots.txt", robotsTxt, "Update robots.txt");
 }
 
+const BLOG_LANG_PROFILES = {
+  en: {
+    name: "English",
+    labelFa: "انگلیسی",
+    regionFocus:
+      "the United Kingdom, United States, Canada, Ireland, and Europe (including boutiques in London, New York, Toronto, and Dublin)"
+  },
+  it: {
+    name: "Italian",
+    labelFa: "ایتالیایی",
+    regionFocus:
+      "all of Italy (from Northern to Southern Italy — Milan, Rome, Naples, Florence, and Turin — highlighting our many active Italian boutique clients)"
+  },
+  es: {
+    name: "Spanish",
+    labelFa: "اسپانیایی",
+    regionFocus:
+      "Spain (Madrid, Barcelona, Valencia, and Seville) as well as major Spanish-speaking markets like Mexico and Latin America"
+  }
+};
+
+function getTaxonomyNodeLabel(node, lang) {
+  if (!node) return "";
+  const candidates = [
+    node.names?.[lang],
+    node.name?.[lang],
+    node.title?.[lang],
+    node.label?.[lang],
+    node.names?.en,
+    node.name?.en,
+    node.title?.en,
+    typeof node.name === "string" ? node.name : "",
+    typeof node.label === "string" ? node.label : "",
+    node.id
+  ];
+  return String(candidates.find((v) => typeof v === "string" && v.trim()) || "").trim();
+}
+
+function buildLiveActiveCategoriesForBlogPrompt(lang) {
+  if (typeof normalizeTaxonomyStructure === "function") {
+    normalizeTaxonomyStructure();
+  }
+
+  const lines = [`- [id: catalog_home] Main Wholesale Catalog -> ${SITE_DOMAIN}/${lang}/`];
+  const deptLines = [];
+  const subLines = [];
+  const leafLines = [];
+
+  (adminState.taxonomy || [])
+    .filter((d) => !d.hidden)
+    .forEach((dept) => {
+      const deptLabel = getTaxonomyNodeLabel(dept, lang);
+      if (dept.paths?.[lang]) {
+        deptLines.push(`- [id: ${dept.id}] ${deptLabel} -> ${SITE_DOMAIN}${dept.paths[lang]}`);
+      }
+
+      (dept.subcategories || [])
+        .filter((s) => !s.hidden)
+        .forEach((sc) => {
+          const scLabel = getTaxonomyNodeLabel(sc, lang);
+          if (sc.paths?.[lang]) {
+            subLines.push(`- [id: ${sc.id}] ${deptLabel} > ${scLabel} -> ${SITE_DOMAIN}${sc.paths[lang]}`);
+          }
+
+          (sc.leaves || [])
+            .filter((lf) => !lf.hidden)
+            .forEach((lf) => {
+              const lfLabel = getTaxonomyNodeLabel(lf, lang);
+              if (lf.paths?.[lang]) {
+                leafLines.push(
+                  `- [id: ${lf.id}] ${deptLabel} > ${scLabel} > ${lfLabel} -> ${SITE_DOMAIN}${lf.paths[lang]}`
+                );
+              }
+            });
+        });
+    });
+
+  return [...lines, ...deptLines, ...subLines, ...leafLines].slice(0, 75).join("\n");
+}
+
+function sanitizeBlogHtml(rawHtml) {
+  return String(rawHtml || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<h1(\b[^>]*)>/gi, "<h2>")
+    .replace(/<\/h1>/gi, "</h2>")
+    .replace(/\sstyle="[^"]*"/gi, "")
+    .trim();
+}
+
+function ensureBlogLanguageModeSelector() {
+  if (document.getElementById("blog-lang-mode")) return;
+  const catSelect = document.getElementById("blog-category-select");
+  const promptEl = document.getElementById("blog-ai-prompt");
+  const anchor = catSelect || promptEl;
+  if (!anchor || !anchor.parentNode) return;
+
+  const sel = document.createElement("select");
+  sel.id = "blog-lang-mode";
+  if (catSelect?.className) sel.className = catSelect.className;
+  sel.style.marginTop = "8px";
+  sel.innerHTML = `
+    <option value="all">🌍 انتشار ۳ زبانه هم‌زمان (EN + IT + ES)</option>
+    <option value="it">🇮🇹 فقط ایتالیایی (تمرکز روی بازار ایتالیا)</option>
+    <option value="en">🇬🇧 فقط انگلیسی (اروپا، بریتانیا، آمریکا، کانادا)</option>
+    <option value="es">🇪🇸 فقط اسپانیایی (اسپانیا و آمریکای لاتین)</option>
+  `;
+  anchor.insertAdjacentElement("afterend", sel);
+}
+
 function bindBlogStudioEvents() {
+  ensureBlogLanguageModeSelector();
+
   document.getElementById("btn-auto-generate-and-publish-blog")?.addEventListener("click", async () => {
     const promptInput = document.getElementById("blog-ai-prompt")?.value.trim();
     if (!promptInput) {
@@ -4171,56 +4282,158 @@ function bindBlogStudioEvents() {
     const btn = document.getElementById("btn-auto-generate-and-publish-blog");
     const statusEl = document.getElementById("blog-ai-status");
     const category = document.getElementById("blog-category-select")?.value || "logistics";
+    const langMode = document.getElementById("blog-lang-mode")?.value || "all";
     const coverImage =
       document.getElementById("blog-cover-url")?.value.trim() ||
       "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=85";
 
-    if (btn) btn.disabled = true;
-    if (statusEl) statusEl.textContent = "⏳ جمنای در حال نگارش مقاله ۳ زبانه...";
+    const targetLangs = langMode === "all" ? ["en", "it", "es"] : [langMode];
 
-    const blogPrompt = `
-Write a B2B wholesale SEO article for Paradise Wholesale Clothing Istanbul (${SITE_DOMAIN}) about: "${promptInput}".
-Include HTML headings (<h2>, <p>) and internal links to ${SITE_DOMAIN}/category.html. Do NOT mention luxury brand names.
-Return ONLY valid JSON:
-{
-  "en": { "title": "...", "slug": "...", "metaDescription": "...", "htmlContent": "<h2>...</h2><p>...</p>" },
-  "it": { "title": "...", "slug": "...", "metaDescription": "...", "htmlContent": "<h2>...</h2><p>...</p>" },
-  "es": { "title": "...", "slug": "...", "metaDescription": "...", "htmlContent": "<h2>...</h2><p>...</p>" }
-}`.trim();
+    if (btn) btn.disabled = true;
 
     try {
-      const data = await callGeminiWithRotator([{ role: "user", parts: [{ text: blogPrompt }] }], true);
-      const slugEn = slugify(data?.en?.slug || data?.en?.title, `guide-${Date.now()}`);
+      const results = {};
+
+      for (let i = 0; i < targetLangs.length; i++) {
+        const lang = targetLangs[i];
+        const profile = BLOG_LANG_PROFILES[lang];
+        const liveCategories = buildLiveActiveCategoriesForBlogPrompt(lang);
+
+        if (statusEl) {
+          statusEl.textContent = `⏳ جمنای در حال نگارش انسانی مقاله ${profile.labelFa} (${i + 1} از ${targetLangs.length})...`;
+        }
+
+        const blogPrompt = `You are a real, experienced fashion boutique consultant and B2B wholesale insider writing for Paradise Wholesale (a direct Istanbul clothing supplier based in Laleli & Merter, Turkey — supplier, not manufacturer).
+
+Input:
+- Topic / Title idea: "${promptInput}"
+- Target language: ${profile.name} (Write 100% natively in ${profile.name} — never sound translated)
+- Primary regional focus: ${profile.regionFocus}
+- Live active wholesale categories & exact URLs (ONLY use links from this exact list):
+${liveCategories}
+
+Strict Writing, Human-Tone & Conversion Rules:
+1. 100% HUMAN VOICE (ANTI-AI STYLE): Write naturally like a knowledgeable industry peer talking to a boutique owner. Mix short, punchy sentences with detailed practical insights. Share real wholesale details (fabric weight/GSM, pack ratios/series, restock speed, boutique profit margins, seasonal timing). NEVER use robotic AI clichés or filler phrases (e.g. "In today's fast-paced world", "delve into", "game-changer", "elevate your business", "tapestry", "In conclusion", or their Italian/Spanish equivalents). Avoid overly symmetrical or repetitive paragraph patterns.
+2. SUBTLE, HIGH-CLICK INTERNAL LINKING: Weave 3 to 5 natural, curiosity-driving internal links (<a href="EXACT_URL">descriptive anchor text</a>) strictly from the live URL list above. Place links at moments where a store owner genuinely wants to click to see styles or wholesale collections. Never invent URLs, never force awkward links, and never use generic anchors like "click here".
+3. PURPOSEFUL SOFT-SELL & LOCALIZED TRUST: Help the reader genuinely first, then subtly position Paradise Wholesale as the reliable direct Istanbul supplier choice—never sounding like a pushy ad. Clearly note that Paradise Wholesale ships worldwide, while placing strong emphasis on smooth shipping and our many active boutique clients across ${profile.regionFocus}. End with a warm, natural invitation to browse the live catalog.
+4. ZERO BRAND / TRADEMARK LEAKS: NEVER mention, imply, or hint at any designer/luxury trademark brand names or replicas. Focus exclusively on Turkish cotton quality, clean stitching, wholesale packs (series), and reliable logistics.
+5. CLEAN STRUCTURE: Use <h2>, <h3>, <p>, and occasional <ul>/<li> (no <h1> in body, no inline CSS). Target length: 850–1150 words. Include 3–4 realistic B2B FAQ items at the end tailored to buyers in ${profile.regionFocus} (shipping to their region, pack quantities, MOQ, restocking).
+
+Return ONLY valid JSON (no markdown fences):
+{
+  "slug": "clean-seo-url-slug-in-latin",
+  "title": "Compelling, human-written H1 title (max 65 chars)",
+  "metaTitle": "High-CTR SEO title tag (max 60 chars)",
+  "metaDescription": "Persuasive B2B meta description tailored to ${profile.regionFocus} (140-155 chars)",
+  "excerpt": "2-sentence natural summary for blog cards",
+  "relatedCategoryId": "best matching active category ID from the live list above",
+  "htmlContent": "<h2>...</h2><p>...</p>...",
+  "faqs": [{"q": "...", "a": "..."}]
+}`.trim();
+
+        const resData = await callGeminiWithRotator(
+          [{ role: "user", parts: [{ text: blogPrompt }] }],
+          true,
+          {
+            model: "gemini-2.5-flash",
+            fallbackModels: ["gemini-2.5-flash-lite"],
+            temperature: 0.72,
+            maxOutputTokens: 3500,
+            disableThinking: true,
+            timeoutMs: 65000
+          }
+        );
+
+        results[lang] = {
+          slug: slugify(resData?.slug || resData?.title, `guide-${lang}-${Date.now()}`),
+          title: String(resData?.title || "").trim(),
+          metaTitle: String(resData?.metaTitle || resData?.title || "").trim(),
+          metaDescription: String(resData?.metaDescription || "").trim(),
+          excerpt: String(resData?.excerpt || resData?.metaDescription || "").trim(),
+          relatedCategoryId: String(resData?.relatedCategoryId || "").trim(),
+          htmlContent: sanitizeBlogHtml(resData?.htmlContent),
+          faqs: Array.isArray(resData?.faqs)
+            ? resData.faqs
+                .map((f) => ({ q: String(f?.q || "").trim(), a: String(f?.a || "").trim() }))
+                .filter((f) => f.q && f.a)
+                .slice(0, 5)
+            : []
+        };
+      }
+
+      const primaryLang = targetLangs[0];
+      const docId = results[primaryLang].slug || slugify(promptInput, `guide-${Date.now()}`);
       const nowIso = new Date().toISOString();
 
       const payload = {
-        id: slugEn,
-        slug: slugEn,
+        id: docId,
+        slug: docId,
+        translationGroupId: docId,
+        publishedLanguages: targetLangs,
         slugs: {
-          en: slugEn,
-          it: slugify(data?.it?.slug || data?.it?.title, `${slugEn}-it`),
-          es: slugify(data?.es?.slug || data?.es?.title, `${slugEn}-es`)
+          en: results.en?.slug || "",
+          it: results.it?.slug || "",
+          es: results.es?.slug || ""
         },
         category,
+        relatedCategoryId: results[primaryLang]?.relatedCategoryId || "",
         coverImage,
-        title: { en: data?.en?.title || "Wholesale Guide", it: data?.it?.title || "", es: data?.es?.title || "" },
-        metaTitle: { en: data?.en?.title || "", it: data?.it?.title || "", es: data?.es?.title || "" },
-        metaDescription: { en: data?.en?.metaDescription || "", it: data?.it?.metaDescription || "", es: data?.es?.metaDescription || "" },
-        excerpt: { en: data?.en?.metaDescription || "", it: data?.it?.metaDescription || "", es: data?.es?.metaDescription || "" },
-        content: { en: data?.en?.htmlContent || "", it: data?.it?.htmlContent || "", es: data?.es?.htmlContent || "" },
+        title: {
+          en: results.en?.title || "",
+          it: results.it?.title || "",
+          es: results.es?.title || ""
+        },
+        metaTitle: {
+          en: results.en?.metaTitle || "",
+          it: results.it?.metaTitle || "",
+          es: results.es?.metaTitle || ""
+        },
+        metaDescription: {
+          en: results.en?.metaDescription || "",
+          it: results.it?.metaDescription || "",
+          es: results.es?.metaDescription || ""
+        },
+        excerpt: {
+          en: results.en?.excerpt || "",
+          it: results.it?.excerpt || "",
+          es: results.es?.excerpt || ""
+        },
+        content: {
+          en: results.en?.htmlContent || "",
+          it: results.it?.htmlContent || "",
+          es: results.es?.htmlContent || ""
+        },
+        faqs: {
+          en: results.en?.faqs || [],
+          it: results.it?.faqs || [],
+          es: results.es?.faqs || []
+        },
         publishedAt: nowIso.slice(0, 10),
         createdAtIso: nowIso,
         updatedAtIso: nowIso,
         createdAt: serverTimestamp()
       };
 
-      await setDoc(doc(db, "blogs", slugEn), payload, { merge: true });
-      adminState.blogs.unshift(payload);
+      await setDoc(doc(db, "blogs", docId), payload, { merge: true });
+
+      const existingIdx = adminState.blogs.findIndex((b) => b.id === docId);
+      if (existingIdx > -1) {
+        adminState.blogs[existingIdx] = payload;
+      } else {
+        adminState.blogs.unshift(payload);
+      }
+
       await syncBlogIndexToFirestore();
       renderPublishedBlogsTable();
       updateDashboardKPIs();
-      if (statusEl) statusEl.textContent = "✓ مقاله ۳ زبانه منتشر شد!";
-      showAdminToast("🚀 مقاله ۳ زبانه تولید و منتشر شد!");
+
+      const successLabel =
+        targetLangs.length === 3
+          ? "مقاله ۳ زبانه با لینک‌سازی زنده منتشر شد!"
+          : `مقاله ${BLOG_LANG_PROFILES[primaryLang].labelFa} با لینک‌سازی زنده منتشر شد!`;
+
+      if (statusEl) statusEl.textContent = `✓ ${successLabel}`;
+      showAdminToast(`🚀 ${successLabel}`);
     } catch (err) {
       if (statusEl) statusEl.textContent = `خطا: ${err.message}`;
       showAdminToast(`خطا: ${err.message}`);
