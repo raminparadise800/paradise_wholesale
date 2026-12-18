@@ -2117,6 +2117,235 @@ function buildStrictDepartmentKeywords(deptId) {
   }
   return [];
 }
+function buildSmart3LangPublicTitle({
+  prod,
+  categoryLabel,
+  fallbackTitle,
+  colorObj,
+  secondaryColors = [],
+  garmentType = "",
+  season = "all-season",
+  attributes = [],
+  detectedBrand = ""
+}) {
+  const cleanStr = (v) => String(v || "").replace(/\s+/g, " ").trim();
+  const capWords = (s) =>
+    cleanStr(s).replace(/(^|[\s\-/])([a-zA-ZÀ-ÿ])/g, (_, sep, ch) => sep + ch.toUpperCase());
+
+  const deptRaw = cleanStr(prod?.department).toLowerCase();
+  let gender = { en: "", it: "", es: "" };
+  if (/women|woman|lady|ladies|female|donna|mujer|زن/.test(deptRaw)) {
+    gender = { en: "Women's", it: "Donna", es: "Mujer" };
+  } else if (/kid|child|baby|boy|girl|junior|bambin|niñ|بچ|کودک/.test(deptRaw)) {
+    gender = { en: "Kids'", it: "Bambino", es: "Niños" };
+  } else if (/men|man|male|uomo|hombre|مرد/.test(deptRaw)) {
+    gender = { en: "Men's", it: "Uomo", es: "Hombre" };
+  }
+
+  // استخراج نام دقیق شاخه از Ground Truth آپلود
+  const lastTaxSegment = (lang) => {
+    const raw = cleanStr(categoryLabel?.[lang]);
+    if (!raw) return "";
+    const parts = raw.split("•").map((p) => p.trim()).filter(Boolean);
+    return parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  };
+
+  const singularizeEn = (label) => {
+    const s = cleanStr(label);
+    if (!s || /shoes|jeans|pants|shorts|trousers|joggers|leggings|socks|glasses|sunglasses|accessories/i.test(s)) {
+      return s;
+    }
+    if (/sweatshirts\s*&\s*hoodies/i.test(s)) return "Sweatshirt";
+    if (/t-shirts/i.test(s)) return "T-Shirt";
+    if (/dresses/i.test(s)) return "Dress";
+    if (/ies$/i.test(s)) return s.replace(/ies$/i, "y");
+    if (/s$/i.test(s) && !/ss$/i.test(s)) return s.slice(0, -1);
+    return s;
+  };
+
+  const garmentDict = {
+    polo: { en: "Polo Shirt", it: "Polo", es: "Polo", family: "top" },
+    crewneck: { en: "Crewneck T-Shirt", it: "T-Shirt Girocollo", es: "Camiseta Cuello Redondo", family: "tshirt" },
+    vneck: { en: "V-Neck T-Shirt", it: "T-Shirt Scollo a V", es: "Camiseta Cuello en V", family: "tshirt" },
+    shorts_tracksuit: { en: "Shorts Tracksuit Set", it: "Completo Tuta Corta", es: "Conjunto Chándal Corto", family: "tracksuit" },
+    sweatshirt_tracksuit: { en: "Tracksuit Set", it: "Tuta Completa", es: "Chándal Completo", family: "tracksuit" },
+    hoodie: { en: "Hoodie", it: "Felpa con Cappuccio", es: "Sudadera con Capucha", family: "sweat" },
+    jogger: { en: "Jogger Pants", it: "Pantaloni Jogger", es: "Pantalón Jogger", family: "bottom" },
+    jeans: { en: "Jeans", it: "Jeans", es: "Vaqueros", family: "bottom" },
+    cargo: { en: "Cargo Pants", it: "Pantaloni Cargo", es: "Pantalón Cargo", family: "bottom" },
+    shirt: { en: "Shirt", it: "Camicia", es: "Camisa", family: "shirt" },
+    jacket: { en: "Jacket", it: "Giacca", es: "Chaqueta", family: "outer" },
+    knitwear: { en: "Knitwear", it: "Maglione", es: "Jersey de Punto", family: "sweat" },
+    dress: { en: "Dress", it: "Abito", es: "Vestido", family: "dress" },
+    shoes: { en: "Shoes", it: "Scarpe", es: "Zapatos", family: "shoes" },
+    bag: { en: "Bag", it: "Borsa", es: "Bolso", family: "bag" },
+    accessory: { en: "Accessory", it: "Accessorio", es: "Accesorio", family: "accessory" }
+  };
+
+  // فقط در صورتی که زیرشاخه دقیق (leafSub) خالی باشد و garmentType با شاخه آپلود هم‌خانواده باشد، آن را دقیق‌تر می‌کند
+  const subHint = `${prod?.subcategory || ""} ${prod?.leafSub || ""} ${categoryLabel?.en || ""}`.toLowerCase();
+  const gInfo = garmentDict[cleanStr(garmentType).toLowerCase()] || null;
+  const isFamilyCompatible = (fam) => {
+    if (!fam) return false;
+    if (fam === "shoes") return /shoe|sneaker|boot|loafer|sandal|heel|foot|کفش|کتونی/.test(subHint);
+    if (fam === "bag") return /bag|backpack|wallet|clutch|tote|کیف/.test(subHint);
+    if (fam === "accessory") return /accessor|belt|hat|cap|scarf|glass|watch|اکسسوری|کلاه|کمربند/.test(subHint);
+    if (fam === "dress") return /dress|skirt|پیراهن|دامن/.test(subHint);
+    if (fam === "outer") return /jacket|coat|vest|blazer|puffer|کاپشن|کت|ژاکت/.test(subHint);
+    if (fam === "tracksuit") return /tracksuit|set|suit|ست|اسلش|گرمکن/.test(subHint);
+    if (fam === "sweat") return /sweat|hoodie|knit|sweater|pullover|دورس|هودی|بافت/.test(subHint);
+    if (fam === "tshirt" || fam === "top") return /t-?shirt|polo|top|تیشرت|پولوشرت/.test(subHint);
+    if (fam === "shirt") return /shirt|blouse|پیراهن/.test(subHint) && !/t-?shirt|sweatshirt/.test(subHint);
+    if (fam === "bottom") return /pant|jean|trouser|jogger|cargo|short|bottom|شلوار/.test(subHint);
+    return false;
+  };
+
+  const useRefinedType = !cleanStr(prod?.leafSub) && gInfo && isFamilyCompatible(gInfo.family);
+  const itemLabel = {
+    en: useRefinedType ? gInfo.en : singularizeEn(lastTaxSegment("en") || "Apparel"),
+    it: useRefinedType ? gInfo.it : cleanStr(lastTaxSegment("it") || "Abbigliamento"),
+    es: useRefinedType ? gInfo.es : cleanStr(lastTaxSegment("es") || "Ropa")
+  };
+
+  // دیکشنری سه‌زبانه ویژگی‌های بصری (جلوگیری از نشت کلمات انگلیسی در ایتالیایی و اسپانیایی)
+  const attrDict = {
+    "oversize": { en: "Oversize", it: "Oversize", es: "Oversize" },
+    "oversized": { en: "Oversize", it: "Oversize", es: "Oversize" },
+    "slim fit": { en: "Slim Fit", it: "Slim Fit", es: "Slim Fit" },
+    "regular fit": { en: "Regular Fit", it: "Vestibilità Regolare", es: "Corte Regular" },
+    "relaxed fit": { en: "Relaxed Fit", it: "Vestibilità Comoda", es: "Corte Holgado" },
+    "cropped": { en: "Cropped", it: "Cropped", es: "Corto" },
+    "half-zip": { en: "Half-Zip", it: "Mezza Zip", es: "Media Cremallera" },
+    "half zip": { en: "Half-Zip", it: "Mezza Zip", es: "Media Cremallera" },
+    "quarter-zip": { en: "Quarter-Zip", it: "Mezza Zip", es: "Media Cremallera" },
+    "full-zip": { en: "Full-Zip", it: "Zip Intera", es: "Cremallera Completa" },
+    "zip-up": { en: "Zip-Up", it: "con Zip", es: "con Cremallera" },
+    "zippered": { en: "Zip-Up", it: "con Zip", es: "con Cremallera" },
+    "button-up": { en: "Button-Up", it: "con Bottoni", es: "con Botones" },
+    "crewneck": { en: "Crewneck", it: "Girocollo", es: "Cuello Redondo" },
+    "crew neck": { en: "Crewneck", it: "Girocollo", es: "Cuello Redondo" },
+    "round neck": { en: "Crewneck", it: "Girocollo", es: "Cuello Redondo" },
+    "v-neck": { en: "V-Neck", it: "Scollo a V", es: "Cuello en V" },
+    "turtleneck": { en: "Turtleneck", it: "Dolcevita", es: "Cuello Alto" },
+    "mock neck": { en: "Mock Neck", it: "Collo Alto", es: "Cuello Semialto" },
+    "collared": { en: "Collared", it: "con Colletto", es: "con Cuello" },
+    "hooded": { en: "Hooded", it: "con Cappuccio", es: "con Capucha" },
+    "short sleeve": { en: "Short-Sleeve", it: "Manica Corta", es: "Manga Corta" },
+    "short-sleeve": { en: "Short-Sleeve", it: "Manica Corta", es: "Manga Corta" },
+    "long sleeve": { en: "Long-Sleeve", it: "Manica Lunga", es: "Manga Larga" },
+    "long-sleeve": { en: "Long-Sleeve", it: "Manica Lunga", es: "Manga Larga" },
+    "sleeveless": { en: "Sleeveless", it: "Senza Maniche", es: "Sin Mangas" },
+    "graphic print": { en: "Graphic Print", it: "Stampa Grafica", es: "Estampado Gráfico" },
+    "graphic": { en: "Graphic", it: "Grafico", es: "Gráfico" },
+    "printed": { en: "Printed", it: "Stampato", es: "Estampado" },
+    "embroidered": { en: "Embroidered", it: "Ricamato", es: "Bordado" },
+    "embroidery": { en: "Embroidered", it: "Ricamato", es: "Bordado" },
+    "striped": { en: "Striped", it: "a Righe", es: "a Rayas" },
+    "checkered": { en: "Checkered", it: "a Quadri", es: "a Cuadros" },
+    "plaid": { en: "Plaid", it: "a Quadri", es: "a Cuadros" },
+    "patterned": { en: "Patterned", it: "Fantasia", es: "Estampado" },
+    "colorblock": { en: "Colorblock", it: "Bicolore", es: "Combinado" },
+    "color block": { en: "Colorblock", it: "Bicolore", es: "Combinado" },
+    "ribbed": { en: "Ribbed", it: "a Coste", es: "Acanalado" },
+    "quilted": { en: "Quilted", it: "Trapuntato", es: "Acolchado" },
+    "padded": { en: "Padded", it: "Imbottito", es: "Acolchado" },
+    "puffer": { en: "Puffer", it: "Piumino", es: "Acolchado" },
+    "distressed": { en: "Distressed", it: "Effetto Usurato", es: "Desgastado" },
+    "pleated": { en: "Pleated", it: "Plissettato", es: "Plisado" },
+    "textured": { en: "Textured", it: "Testurizzato", es: "con Textura" },
+    "cotton": { en: "Cotton", it: "Cotone", es: "Algodón" },
+    "denim": { en: "Denim", it: "Denim", es: "Denim" },
+    "leather": { en: "Leather", it: "Pelle", es: "Piel" },
+    "suede": { en: "Suede", it: "Scamosciato", es: "Ante" },
+    "linen": { en: "Linen", it: "Lino", es: "Lino" },
+    "wool": { en: "Wool", it: "Lana", es: "Lana" },
+    "knitted": { en: "Knitted", it: "in Maglia", es: "de Punto" },
+    "fleece": { en: "Fleece", it: "Felpato", es: "Felpa" },
+    "mesh": { en: "Mesh", it: "in Rete", es: "de Malla" },
+    "high-top": { en: "High-Top", it: "Alte", es: "Altas" },
+    "low-top": { en: "Low-Top", it: "Basse", es: "Bajas" },
+    "chunky": { en: "Chunky", it: "Chunky", es: "Chunky" },
+    "slip-on": { en: "Slip-On", it: "Slip-On", es: "Slip-On" },
+    "lace-up": { en: "Lace-Up", it: "con Lacci", es: "con Cordones" },
+    "crossbody": { en: "Crossbody", it: "a Tracolla", es: "Bandolera" },
+    "tote": { en: "Tote", it: "Shopper", es: "Tote" }
+  };
+
+  // انتخاب حداکثر ۲ ویژگی بصری غیرتکراری برای هر زبان
+  const pickAttrs = (lang) => {
+    const picked = [];
+    const baseCheck = `${itemLabel[lang]} ${colorObj?.[lang] || ""}`.toLowerCase();
+    for (const rawAttr of attributes || []) {
+      const key = cleanStr(rawAttr).toLowerCase();
+      if (!key || /brand|logo|luxury|replica|fake|premium|wholesale/.test(key)) continue;
+      let val = attrDict[key]?.[lang] || "";
+      if (!val && lang === "en" && /^[a-z0-9\s-]{3,18}$/.test(key)) {
+        val = capWords(key);
+      }
+      if (!val) continue;
+      const valLow = val.toLowerCase();
+      if (baseCheck.includes(valLow)) continue;
+      if (picked.some((p) => p.toLowerCase() === valLow || p.toLowerCase().includes(valLow))) continue;
+      picked.push(val);
+      if (picked.length >= 2) break;
+    }
+    return picked;
+  };
+
+  // ترکیب رنگ اصلی و رنگ مکمل (در صورت وجود)
+  const secObj =
+    Array.isArray(secondaryColors) && secondaryColors[0] && typeof resolveColorTranslations === "function"
+      ? resolveColorTranslations(secondaryColors[0])
+      : null;
+
+  const buildColorText = (lang) => {
+    const c1 = cleanStr(colorObj?.[lang]);
+    const c2 = cleanStr(secObj?.[lang]);
+    if (!c1) return "";
+    if (c2 && c2.toLowerCase() !== c1.toLowerCase()) {
+      const joiner = lang === "en" ? "&" : lang === "it" ? "e" : "y";
+      return `${capWords(c1)} ${joiner} ${capWords(c2)}`;
+    }
+    return capWords(c1);
+  };
+
+  const seasonDict = {
+    summer: { en: "Summer", it: "Estate", es: "Verano" },
+    winter: { en: "Winter", it: "Inverno", es: "Invierno" }
+  };
+
+  const sku = cleanStr(prod?.sku).toUpperCase();
+
+  const compose = (lang) => {
+    const col = buildColorText(lang);
+    const attrs = pickAttrs(lang);
+    const sea = seasonDict[season]?.[lang] || "";
+    const gen = gender[lang];
+    const item = itemLabel[lang];
+
+    let parts;
+    if (lang === "en") {
+      // انگلیسی: رنگ + ویژگی‌های بصری + فصل + جنسیت + نوع لباس (مناسب ۲۴ کاراکتر اول کارت موبایل)
+      parts = [col, ...attrs, attrs.length < 2 ? sea : "", gen, item];
+    } else {
+      // ایتالیایی و اسپانیایی: نوع لباس + جنسیت + رنگ + ویژگی‌های بصری + فصل (گرامر طبیعی بومی)
+      parts = [item, gen, col, ...attrs, attrs.length < 2 ? sea : ""];
+    }
+
+    let title = parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    if (!title) title = cleanStr(fallbackTitle?.[lang]);
+    if (sku && !title.toUpperCase().includes(sku)) {
+      title = `${title} • ${sku}`;
+    }
+    return scrubBrandFromPublicText(title, detectedBrand);
+  };
+
+  return {
+    en: compose("en"),
+    it: compose("it"),
+    es: compose("es")
+  };
+}
 async function startBackgroundAiWorker() {
   if (adminState.aiWorkerRunning) return;
   if (getActiveGeminiKeys().length === 0) {
@@ -2222,12 +2451,18 @@ JSON format:
         nextProd.pcsPerPack
       );
 
-      // ساخت رایگان عناوین عمومی (کاملاً بدون نام برند - Brand Guardrail)
-      const publicTitle = {
-        en: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.en, colorObj.en, "en"), detectedBrand),
-        it: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.it, colorObj.it, "it"), detectedBrand),
-        es: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.es, colorObj.es, "es"), detectedBrand)
-      };
+     // ساخت هوشمند و یکتای عناوین عمومی سه‌زبانه (بدون نام برند و بدون شروع تکراری Premium)
+      const publicTitle = buildSmart3LangPublicTitle({
+        prod: nextProd,
+        categoryLabel,
+        fallbackTitle: fallback.publicTitle,
+        colorObj,
+        secondaryColors,
+        garmentType: aiRes?.garmentType,
+        season,
+        attributes: aiAttributes,
+        detectedBrand
+      });
 
       // ساخت رایگان عناوین برنددار (فقط برای نمایش داخل صفحه search.html با noindex)
       const brandTitle = {
