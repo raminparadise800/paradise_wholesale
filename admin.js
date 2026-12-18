@@ -1254,7 +1254,7 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true, options
 
   const fallbackModels = Array.isArray(options.fallbackModels)
     ? options.fallbackModels
-    : ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+    : ["gemini-2.5-flash"];
 
   const modelsToTry = Array.from(new Set([preferredModel, ...fallbackModels].filter(Boolean)));
   const temperature = typeof options.temperature === "number" ? options.temperature : 0.35;
@@ -1319,7 +1319,14 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true, options
         }
 
         const data = await res.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const respParts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+          ? data.candidates[0].content.parts
+          : [];
+        const rawText = respParts
+          .filter((p) => p && typeof p.text === "string" && !p.thought)
+          .map((p) => p.text)
+          .join("")
+          .trim();
         if (!rawText) throw new Error("پاسخ خالی از جمنای");
 
         adminState.geminiKeyCursor = (keyIndex + 1) % keys.length;
@@ -1341,8 +1348,7 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true, options
   }
 
   throw lastError || new Error("خطا در ارتباط با جمنای");
-}
-/* ==========================================================================
+}/* ==========================================================================
    8. VENDOR SYNC, 3-LEVEL TAXONOMY DROPDOWNS & GALLERY STAGING
    ========================================================================== */
 function syncVendorsFromProductsAndConfig() {
@@ -2201,10 +2207,10 @@ function buildSmart3LangPublicTitle({
   };
 
   const useRefinedType = !cleanStr(prod?.leafSub) && gInfo && isFamilyCompatible(gInfo.family);
-  const itemLabel = {
-    en: useRefinedType ? gInfo.en : singularizeEn(lastTaxSegment("en") || "Apparel"),
-    it: useRefinedType ? gInfo.it : cleanStr(lastTaxSegment("it") || "Abbigliamento"),
-    es: useRefinedType ? gInfo.es : cleanStr(lastTaxSegment("es") || "Ropa")
+const itemLabel = {
+    en: capWords(useRefinedType ? gInfo.en : singularizeEn(lastTaxSegment("en") || "Apparel")),
+    it: capWords(useRefinedType ? gInfo.it : cleanStr(lastTaxSegment("it") || "Abbigliamento")),
+    es: capWords(useRefinedType ? gInfo.es : cleanStr(lastTaxSegment("es") || "Ropa"))
   };
 
   // دیکشنری سه‌زبانه ویژگی‌های بصری (جلوگیری از نشت کلمات انگلیسی در ایتالیایی و اسپانیایی)
@@ -2410,24 +2416,36 @@ JSON format:
         }
       ];
 
-      const aiRes = await callGeminiWithRotator(
+      const aiResRaw = await callGeminiWithRotator(
         [{ role: "user", parts }],
         true,
         {
-          model: "gemini-2.5-flash-lite",
-          fallbackModels: ["gemini-2.5-flash"],
+          model: "gemini-2.5-flash",
+          fallbackModels: [],
           temperature: 0.2,
-          maxOutputTokens: 220,
+          maxOutputTokens: 450,
           disableThinking: true
         }
       );
 
+      const aiRes = Array.isArray(aiResRaw)
+        ? aiResRaw[0] || {}
+        : aiResRaw && typeof aiResRaw === "object"
+          ? aiResRaw.product || aiResRaw.result || aiResRaw.data || aiResRaw
+          : {};
+
       const rawBrand = String(aiRes?.brand || "").trim();
       const detectedBrand = /^(none|unbranded|unknown|n\/a|generic)$/i.test(rawBrand) ? "" : rawBrand;
-      const primaryColor = String(aiRes?.primaryColor || "").trim().toLowerCase();
-      const secondaryColors = Array.isArray(aiRes?.secondaryColors)
-        ? aiRes.secondaryColors.map((c) => String(c).trim().toLowerCase()).filter(Boolean).slice(0, 2)
-        : [];
+      const primaryColor = String(aiRes?.primaryColor || aiRes?.primary_color || "").trim().toLowerCase();
+      const secondaryColorsRaw = Array.isArray(aiRes?.secondaryColors)
+        ? aiRes.secondaryColors
+        : Array.isArray(aiRes?.secondary_colors)
+          ? aiRes.secondary_colors
+          : [];
+      const secondaryColors = secondaryColorsRaw
+        .map((c) => String(c).trim().toLowerCase())
+        .filter(Boolean)
+        .slice(0, 2);
       const outfitComponents = Array.isArray(aiRes?.components)
         ? aiRes.components.map((c) => String(c).trim().toLowerCase()).filter(Boolean).slice(0, 4)
         : [];
@@ -2440,6 +2458,10 @@ JSON format:
             .filter(Boolean)
             .slice(0, 5)
         : [];
+
+      if (!primaryColor && aiAttributes.length === 0) {
+        throw new Error("خروجی هوش مصنوعی ناقص بود (رنگ و ویژگی تشخیص داده نشد).");
+      }
 
       const colorObj = resolveColorTranslations(primaryColor);
 
