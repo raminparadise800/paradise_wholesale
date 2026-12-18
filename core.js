@@ -38,7 +38,7 @@ export const firebaseConfig = {
 
 export const SITE_DOMAIN = "https://paradisewholesaler.com";
 export const DEFAULT_WHATSAPP = "+905459099395";
-export const CURRENCY_SAFETY_BUFFER = 1.05; // ۵٪ حاشیه امن تبدیل ارز
+export const CURRENCY_SAFETY_BUFFER = 1; // ۵٪ حاشیه امن تبدیل ارز
 
 const EUROPEAN_COUNTRY_CODES = new Set([
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
@@ -333,10 +333,9 @@ export function convertUsdToDisplay(usdVal) {
     return Math.round(num * 100) / 100;
   }
   const rate = Number(coreState.eurRate) || 0.92;
-  const buffered = num * rate * CURRENCY_SAFETY_BUFFER;
-  return Math.ceil(buffered * 2 - 1e-9) / 2;
+  const exact = num * rate;
+  return Math.round((exact + 1e-9) * 10) / 10;
 }
-
 export function formatMoney(amount, forceDecimals = false) {
   const num = Number(amount) || 0;
   const sym = getCurrencySymbol();
