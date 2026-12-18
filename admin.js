@@ -1240,15 +1240,27 @@ function getActiveGeminiKeys() {
   return adminState.adminSecrets.geminiKeys;
 }
 
-async function callGeminiWithRotator(contentsPayload, expectJson = true) {
+async function callGeminiWithRotator(contentsPayload, expectJson = true, options = {}) {
   const keys = getActiveGeminiKeys();
   if (keys.length === 0) {
     throw new Error("کلید جمنای در تب تنظیمات وارد نشده است.");
   }
 
   const preferredModel =
-    document.getElementById("cfg-gemini-model")?.value || adminState.adminSecrets.geminiModel || "gemini-2.5-flash";
-  const modelsToTry = Array.from(new Set([preferredModel, "gemini-2.5-flash", "gemini-2.0-flash"]));
+    options.model ||
+    document.getElementById("cfg-gemini-model")?.value ||
+    adminState.adminSecrets.geminiModel ||
+    "gemini-2.5-flash";
+
+  const fallbackModels = Array.isArray(options.fallbackModels)
+    ? options.fallbackModels
+    : ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+
+  const modelsToTry = Array.from(new Set([preferredModel, ...fallbackModels].filter(Boolean)));
+  const temperature = typeof options.temperature === "number" ? options.temperature : 0.35;
+  const maxOutputTokens = typeof options.maxOutputTokens === "number" ? options.maxOutputTokens : undefined;
+  const disableThinking = options.disableThinking !== false;
+  const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 45000;
 
   let lastError = null;
 
@@ -1259,23 +1271,44 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true) {
     for (const modelName of modelsToTry) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+      const generationConfig = {
+        temperature,
+        ...(maxOutputTokens ? { maxOutputTokens } : {}),
+        ...(expectJson ? { responseMimeType: "application/json" } : {})
+      };
+
+      // خاموش کردن توکن‌های تفکر پنهان فقط روی سری 2.5 برای کاهش شدید هزینه
+      if (disableThinking && /gemini-2\.5/i.test(modelName)) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const bodyObj = {
         contents: contentsPayload,
-        generationConfig: {
-          temperature: 0.35,
-          ...(expectJson ? { responseMimeType: "application/json" } : {})
-        }
+        generationConfig
       };
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bodyObj)
+          body: JSON.stringify(bodyObj),
+          signal: controller.signal
         });
 
+        clearTimeout(timer);
+
         if (res.status === 429 || res.status === 503) {
-          lastError = new Error(`محدودیت سهمیه کلید ${keyIndex + 1}`);
+          const err = new Error(`محدودیت سهمیه کلید ${keyIndex + 1} (${res.status})`);
+          err.isQuotaError = true;
+          lastError = err;
+          break;
+        }
+
+        if (res.status === 401 || res.status === 403) {
+          lastError = new Error(`کلید ${keyIndex + 1} نامعتبر یا فاقد دسترسی است (${res.status})`);
           break;
         }
 
@@ -1301,14 +1334,14 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true) {
 
         return JSON.parse(cleanedJson);
       } catch (err) {
-        lastError = err;
+        clearTimeout(timer);
+        lastError = err?.name === "AbortError" ? new Error("تایم‌اوت در ارتباط با جمنای") : err;
       }
     }
   }
 
   throw lastError || new Error("خطا در ارتباط با جمنای");
 }
-
 /* ==========================================================================
    8. VENDOR SYNC, 3-LEVEL TAXONOMY DROPDOWNS & GALLERY STAGING
    ========================================================================== */
@@ -1974,6 +2007,85 @@ async function getProductBase64ForAi(prod) {
   }
 }
 
+const AI_COLOR_DICTIONARY = {
+  black: { en: "Black", it: "Nero", es: "Negro", fa: "مشکی" },
+  white: { en: "White", it: "Bianco", es: "Blanco", fa: "سفید" },
+  navy: { en: "Navy", it: "Blu Navy", es: "Azul Marino", fa: "سرمه‌ای" },
+  blue: { en: "Blue", it: "Blu", es: "Azul", fa: "آبی" },
+  "light blue": { en: "Light Blue", it: "Azzurro", es: "Celeste", fa: "آبی روشن" },
+  "denim blue": { en: "Denim Blue", it: "Blu Denim", es: "Azul Denim", fa: "آبی جین" },
+  grey: { en: "Grey", it: "Grigio", es: "Gris", fa: "طوسی" },
+  gray: { en: "Grey", it: "Grigio", es: "Gris", fa: "طوسی" },
+  "dark grey": { en: "Dark Grey", it: "Grigio Scuro", es: "Gris Oscuro", fa: "ذغالی" },
+  charcoal: { en: "Charcoal", it: "Antracite", es: "Antracita", fa: "ذغالی" },
+  beige: { en: "Beige", it: "Beige", es: "Beige", fa: "بژ" },
+  cream: { en: "Cream", it: "Panna", es: "Crema", fa: "کرم" },
+  ecru: { en: "Ecru", it: "Ecru", es: "Crudo", fa: "کرم روشن" },
+  brown: { en: "Brown", it: "Marrone", es: "Marrón", fa: "قهوه‌ای" },
+  camel: { en: "Camel", it: "Cammello", es: "Camel", fa: "شتری" },
+  khaki: { en: "Khaki", it: "Kaki", es: "Caqui", fa: "خاکی" },
+  olive: { en: "Olive", it: "Verde Oliva", es: "Verde Oliva", fa: "زیتونی" },
+  green: { en: "Green", it: "Verde", es: "Verde", fa: "سبز" },
+  "dark green": { en: "Dark Green", it: "Verde Scuro", es: "Verde Oscuro", fa: "سبز یشمی" },
+  mint: { en: "Mint", it: "Menta", es: "Menta", fa: "سبز نعنایی" },
+  red: { en: "Red", it: "Rosso", es: "Rojo", fa: "قرمز" },
+  burgundy: { en: "Burgundy", it: "Bordeaux", es: "Burdeos", fa: "زرشکی" },
+  maroon: { en: "Burgundy", it: "Bordeaux", es: "Burdeos", fa: "زرشکی" },
+  pink: { en: "Pink", it: "Rosa", es: "Rosa", fa: "صورتی" },
+  purple: { en: "Purple", it: "Viola", es: "Morado", fa: "بنفش" },
+  lilac: { en: "Lilac", it: "Lilla", es: "Lila", fa: "یاسی" },
+  yellow: { en: "Yellow", it: "Giallo", es: "Amarillo", fa: "زرد" },
+  mustard: { en: "Mustard", it: "Senape", es: "Mostaza", fa: "خردلی" },
+  orange: { en: "Orange", it: "Arancione", es: "Naranja", fa: "نارنجی" },
+  turquoise: { en: "Turquoise", it: "Turchese", es: "Turquesa", fa: "فیروزه‌ای" },
+  gold: { en: "Gold", it: "Oro", es: "Dorado", fa: "طلایی" },
+  silver: { en: "Silver", it: "Argento", es: "Plateado", fa: "نقره‌ای" },
+  multicolor: { en: "Multicolor", it: "Multicolore", es: "Multicolor", fa: "چندرنگ" }
+};
+
+function resolveColorTranslations(rawColor) {
+  const key = String(rawColor || "").trim().toLowerCase();
+  if (!key) return { en: "", it: "", es: "", fa: "" };
+  if (AI_COLOR_DICTIONARY[key]) return AI_COLOR_DICTIONARY[key];
+  const matchedKey = Object.keys(AI_COLOR_DICTIONARY).find((k) => key.includes(k));
+  if (matchedKey) return AI_COLOR_DICTIONARY[matchedKey];
+  const titled = key.charAt(0).toUpperCase() + key.slice(1);
+  return { en: titled, it: titled, es: titled, fa: "" };
+}
+
+function scrubBrandFromPublicText(text, brand) {
+  let out = String(text || "");
+  if (brand) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "");
+  }
+  return out.replace(/\s{2,}/g, " ").replace(/\s+•/g, " •").trim();
+}
+
+function injectColorIntoPublicTitle(baseTitle, colorWord, lang) {
+  const cleanBase = String(baseTitle || "").trim();
+  if (!colorWord) return cleanBase;
+  if (cleanBase.toLowerCase().includes(colorWord.toLowerCase())) return cleanBase;
+  if (lang === "en") {
+    if (/^premium\s+/i.test(cleanBase)) {
+      return cleanBase.replace(/^premium\s+/i, `Premium ${colorWord} `);
+    }
+    return `Premium ${colorWord} ${cleanBase}`;
+  }
+  if (cleanBase.includes("•")) {
+    return cleanBase.replace(/\s*•/, ` ${colorWord} •`);
+  }
+  return `${cleanBase} ${colorWord}`;
+}
+
+function buildBrandTitleFromPublic(pubTitle, brand) {
+  if (!brand) return pubTitle;
+  if (/^premium\b/i.test(pubTitle)) {
+    return pubTitle.replace(/^premium\b/i, brand);
+  }
+  return `${brand} ${pubTitle}`;
+}
+
 async function startBackgroundAiWorker() {
   if (adminState.aiWorkerRunning) return;
   if (getActiveGeminiKeys().length === 0) {
@@ -1991,14 +2103,21 @@ async function startBackgroundAiWorker() {
   if (startBtn) startBtn.style.display = "none";
   if (stopBtn) stopBtn.style.display = "inline-flex";
 
+  const MAX_PER_RUN = 50; // سقف ایمن در هر اجرا برای کنترل کامل هزینه
+  const sessionSkippedIds = new Set();
   let processed = 0;
+  let stoppedByQuota = false;
 
-  while (!adminState.aiWorkerStopRequested) {
-    const nextProd = adminState.products.find((p) => p.aiStatus === "pending");
+  while (!adminState.aiWorkerStopRequested && processed < MAX_PER_RUN) {
+    const nextProd = adminState.products.find(
+      (p) => p.aiStatus === "pending" && !sessionSkippedIds.has(p.id)
+    );
     if (!nextProd) break;
 
     updateAiQueueCounters();
-    if (miniStatus) miniStatus.textContent = `در حال آنالیز دقیق ${nextProd.sku}...`;
+    if (miniStatus) {
+      miniStatus.textContent = `در حال آنالیز (${processed + 1}/${MAX_PER_RUN}): ${nextProd.sku}...`;
+    }
 
     try {
       const base64Data = await getProductBase64ForAi(nextProd);
@@ -2008,22 +2127,55 @@ async function startBackgroundAiWorker() {
       }
 
       parts.push({
-        text: `
-Inspect garment photo (Code:${nextProd.sku}, Dept:${nextProd.department}, Cat:${nextProd.subcategory}).
-Identify:
-1. "brand": Exact visible brand/logo (e.g. Gucci, Prada, LV, Dior, Amiri, Balenciaga, Fendi, Moncler, Nike, Zara) or "none".
-2. "garmentType": Choose closest: "polo" (collared t-shirt), "crewneck" (round neck t-shirt), "vneck", "shorts_tracksuit" (t-shirt + shorts set), "sweatshirt_tracksuit" (hoodie/sweatshirt + long pants set), "hoodie", "jogger" (sweatpants/track pants), "jeans", "cargo", "shirt", "jacket", "shoes", "bag".
-3. "season": "summer" or "winter" or "all-season".
-4. "colors": {"en":"e.g. Black","it":"Nero","es":"Negro","fa":"مشکی"}.
-5. "publicTitle": MUST start with "Premium" + Color + Garment style WITHOUT any brand name, ending with "• Code ${nextProd.sku}" in en, it, es (e.g. "Premium Black Piqué Polo T-Shirt • Code ${nextProd.sku}").
-6. "brandTitle": If brand detected, write "[Brand] [Color] [Garment Type] • ${nextProd.sku}" in en, it, es (e.g. "Gucci Black Polo T-Shirt • ${nextProd.sku}"). If no brand, same as publicTitle.
-7. "description": 2 short wholesale sentences (${nextProd.pcsPerPack} pcs/pack, Istanbul direct) in en, it, es.
-8. "searchTags": 8 specific visual keywords (print, fit, collar, sleeve, فارسی).
-Return ONLY JSON:
-{"brand":"...","garmentType":"...","season":"...","colors":{"en":"...","it":"...","es":"...","fa":"..."},"publicTitle":{"en":"...","it":"...","es":"..."},"brandTitle":{"en":"...","it":"...","es":"..."},"description":{"en":"...","it":"...","es":"..."},"searchTags":["..."]}`.trim()
+        text: `Analyze this wholesale apparel product image. Return ONLY valid JSON (no markdown, no explanation).
+Category hint: ${nextProd.department || ""} > ${nextProd.subcategory || ""} > ${nextProd.leafSub || ""}
+
+Rules:
+1. "brand": Exact visible brand/logo name in standard English spelling (e.g. "Nike", "Gucci", "Polo Ralph Lauren", "Stone Island"). Return "" if no clear brand or unbranded. Never guess.
+2. "garmentType": One short tag from: "polo", "crewneck", "vneck", "shorts_tracksuit", "sweatshirt_tracksuit", "hoodie", "jogger", "jeans", "cargo", "shirt", "jacket", "knitwear", "dress", "shoes", "bag", "accessory".
+3. "primaryColor": Single dominant garment color in simple English (e.g. "black", "white", "navy", "beige", "grey", "olive", "burgundy", "denim blue").
+4. "secondaryColors": Array of up to 2 noticeable accent/trim/print colors ([] if solid color).
+5. "components": If multi-piece set/tracksuit, list each piece with color (e.g. ["white t-shirt", "black shorts"]). Otherwise [].
+6. "season": One of "summer", "winter", "all-season".
+7. "attributes": Array of 3 to 5 short visual keywords in English only (fit, collar, sleeve, pattern, fabric look, e.g. "oversize", "crewneck", "short sleeve", "graphic print", "cotton"). Do NOT include brand name here.
+
+JSON format:
+{"brand":"","garmentType":"","primaryColor":"","secondaryColors":[],"components":[],"season":"","attributes":[]}`.trim()
       });
 
-      const aiRes = await callGeminiWithRotator([{ role: "user", parts }], true);
+      const aiRes = await callGeminiWithRotator(
+        [{ role: "user", parts }],
+        true,
+        {
+          model: "gemini-2.5-flash-lite",
+          fallbackModels: ["gemini-2.5-flash"],
+          temperature: 0.2,
+          maxOutputTokens: 220,
+          disableThinking: true
+        }
+      );
+
+      const rawBrand = String(aiRes?.brand || "").trim();
+      const detectedBrand = /^(none|unbranded|unknown|n\/a|generic)$/i.test(rawBrand) ? "" : rawBrand;
+      const primaryColor = String(aiRes?.primaryColor || "").trim().toLowerCase();
+      const secondaryColors = Array.isArray(aiRes?.secondaryColors)
+        ? aiRes.secondaryColors.map((c) => String(c).trim().toLowerCase()).filter(Boolean).slice(0, 2)
+        : [];
+      const outfitComponents = Array.isArray(aiRes?.components)
+        ? aiRes.components.map((c) => String(c).trim().toLowerCase()).filter(Boolean).slice(0, 4)
+        : [];
+      const season = ["summer", "winter", "all-season"].includes(aiRes?.season)
+        ? aiRes.season
+        : "all-season";
+      const aiAttributes = Array.isArray(aiRes?.attributes)
+        ? aiRes.attributes
+            .map((a) => scrubBrandFromPublicText(String(a), detectedBrand).toLowerCase())
+            .filter(Boolean)
+            .slice(0, 5)
+        : [];
+
+      const colorObj = resolveColorTranslations(primaryColor);
+
       const fallback = buildRich3LangFallback(
         nextProd.department,
         nextProd.subcategory,
@@ -2032,36 +2184,79 @@ Return ONLY JSON:
         nextProd.pcsPerPack
       );
 
-      const fullSearchTags = expandProductSearchIndex({
+      // ساخت رایگان عناوین عمومی (کاملاً بدون نام برند - Brand Guardrail)
+      const publicTitle = {
+        en: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.en, colorObj.en, "en"), detectedBrand),
+        it: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.it, colorObj.it, "it"), detectedBrand),
+        es: scrubBrandFromPublicText(injectColorIntoPublicTitle(fallback.publicTitle.es, colorObj.es, "es"), detectedBrand)
+      };
+
+      // ساخت رایگان عناوین برنددار (فقط برای نمایش داخل صفحه search.html با noindex)
+      const brandTitle = {
+        en: buildBrandTitleFromPublic(publicTitle.en, detectedBrand),
+        it: buildBrandTitleFromPublic(publicTitle.it, detectedBrand),
+        es: buildBrandTitleFromPublic(publicTitle.es, detectedBrand)
+      };
+
+      // توضیحات پایه بدون مصرف توکن و بدون نشت برند
+      const description = {
+        en: scrubBrandFromPublicText(fallback.description.en, detectedBrand),
+        it: scrubBrandFromPublicText(fallback.description.it, detectedBrand),
+        es: scrubBrandFromPublicText(fallback.description.es, detectedBrand)
+      };
+
+      // متن Alt سه‌زبانه پاک برای سئو و موتور پیش‌رندر
+      const altText = {
+        en: publicTitle.en,
+        it: publicTitle.it,
+        es: publicTitle.es
+      };
+
+      const compatAiData = {
+        brand: detectedBrand || "none",
+        garmentType: String(aiRes?.garmentType || "").trim().toLowerCase(),
+        season,
+        colors: colorObj,
+        searchTags: [...aiAttributes, ...secondaryColors, ...outfitComponents]
+      };
+
+      const expandedTags = expandProductSearchIndex({
         sku: nextProd.sku,
         vendorCode: nextProd.vendorCode,
         department: nextProd.department,
         subcategory: nextProd.subcategory,
         leafSub: nextProd.leafSub,
-        aiData: aiRes
+        aiData: compatAiData
       });
 
+      const fullSearchTags = Array.isArray(expandedTags)
+        ? Array.from(
+            new Set([
+              ...expandedTags,
+              ...(detectedBrand ? [detectedBrand.toLowerCase()] : []),
+              ...(primaryColor ? [primaryColor] : []),
+              ...secondaryColors,
+              ...outfitComponents,
+              ...aiAttributes
+            ])
+          )
+        : expandedTags;
+
       const updates = {
-        detectedBrand: aiRes?.brand && aiRes.brand !== "none" ? aiRes.brand : "",
-        garmentType: aiRes?.garmentType || "",
-        season: aiRes?.season || "all-season",
-        colors: aiRes?.colors || {},
-        publicTitle: {
-          en: aiRes?.publicTitle?.en || fallback.publicTitle.en,
-          it: aiRes?.publicTitle?.it || fallback.publicTitle.it,
-          es: aiRes?.publicTitle?.es || fallback.publicTitle.es
-        },
-        brandTitle: {
-          en: aiRes?.brandTitle?.en || aiRes?.publicTitle?.en || fallback.brandTitle.en,
-          it: aiRes?.brandTitle?.it || aiRes?.publicTitle?.it || fallback.brandTitle.it,
-          es: aiRes?.brandTitle?.es || aiRes?.publicTitle?.es || fallback.brandTitle.es
-        },
-        description: {
-          en: aiRes?.description?.en || fallback.description.en,
-          it: aiRes?.description?.it || fallback.description.it,
-          es: aiRes?.description?.es || fallback.description.es
-        },
+        detectedBrand,
+        garmentType: compatAiData.garmentType,
+        primaryColor,
+        secondaryColors,
+        outfitComponents,
+        aiAttributes,
+        season,
+        colors: colorObj,
+        publicTitle,
+        brandTitle,
+        description,
+        altText,
         searchTags: fullSearchTags,
+        aiTagVersion: 2,
         aiStatus: "completed",
         updatedAtIso: new Date().toISOString()
       };
@@ -2071,14 +2266,23 @@ Return ONLY JSON:
       adminState.sessionAiBase64Map.delete(nextProd.sku);
       processed++;
       updateAiQueueCounters();
-      renderCatalogTable();
+      if (processed % 5 === 0) renderCatalogTable();
 
-      await new Promise((r) => setTimeout(r, 2200));
+      await new Promise((r) => setTimeout(r, 450));
     } catch (err) {
-      nextProd.aiStatus = "completed";
-      await updateDoc(doc(db, "products", nextProd.id), { aiStatus: "completed" }).catch(() => {});
-      updateAiQueueCounters();
-      await new Promise((r) => setTimeout(r, 2000));
+      const msg = String(err?.message || "");
+      const isFatal = Boolean(err?.isQuotaError) || /401|403|نامعتبر|سهمیه|کلید/.test(msg);
+
+      if (isFatal) {
+        stoppedByQuota = true;
+        showAdminToast(`توقف خودکار ورکر هوش مصنوعی: ${msg}`);
+        break;
+      }
+
+      // خطای تکی محصول: بدون علامت‌گذاری اشتباه به‌عنوان completed رد می‌شود
+      sessionSkippedIds.add(nextProd.id);
+      console.warn(`AI tagger skipped ${nextProd.sku}:`, err);
+      await new Promise((r) => setTimeout(r, 800));
     }
   }
 
@@ -2086,11 +2290,23 @@ Return ONLY JSON:
   if (startBtn) startBtn.style.display = "inline-flex";
   if (stopBtn) stopBtn.style.display = "none";
   updateAiQueueCounters();
+  renderCatalogTable();
 
   if (processed > 0) await rebuildAllCatalogShards();
-  if (miniStatus) miniStatus.textContent = adminState.aiWorkerStopRequested ? "متوقف شد" : "✓ همه تکمیل شد";
-}
 
+  const remainingPending = adminState.products.filter((p) => p.aiStatus === "pending").length;
+  if (miniStatus) {
+    if (stoppedByQuota) {
+      miniStatus.textContent = `متوقف شد (سقف سهمیه/خطای کلید) • ${remainingPending} باقی‌مانده`;
+    } else if (adminState.aiWorkerStopRequested) {
+      miniStatus.textContent = `متوقف شد • ${processed} پردازش شد`;
+    } else if (remainingPending > 0) {
+      miniStatus.textContent = `${processed} محصول پردازش شد (${remainingPending} مورد در صف باقی‌مانده)`;
+    } else {
+      miniStatus.textContent = "✓ همه تکمیل شد";
+    }
+  }
+}
 function resetProductForm() {
   document.getElementById("admin-product-form")?.reset();
   const docIdEl = document.getElementById("prod-doc-id");
