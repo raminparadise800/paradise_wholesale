@@ -2120,11 +2120,11 @@ async function startBackgroundAiWorker() {
     }
 
     try {
-      const base64Data = await getProductBase64ForAi(nextProd);
-      const parts = [];
-      if (base64Data) {
-        parts.push({ inlineData: { mimeType: "image/webp", data: base64Data } });
+     const base64Data = await getProductBase64ForAi(nextProd);
+      if (!base64Data) {
+        throw new Error("دانلود عکس محصول ناموفق بود (خطای CORS یا شبکه).");
       }
+      const parts = [{ inlineData: { mimeType: "image/webp", data: base64Data } }];
 
       parts.push({
         text: `Analyze this wholesale apparel product image. Return ONLY valid JSON (no markdown, no explanation).
