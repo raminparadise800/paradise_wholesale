@@ -2085,7 +2085,38 @@ function buildBrandTitleFromPublic(pubTitle, brand) {
   }
   return `${brand} ${pubTitle}`;
 }
+function buildProductCategoryLabels(deptId, subId, leafId) {
+  const tax = Array.isArray(adminState.taxonomy) ? adminState.taxonomy : [];
+  const norm = (v) => String(v || "").trim().toLowerCase();
+  const dept = tax.find((d) => norm(d.id) === norm(deptId));
+  const sub = (dept?.subcategories || []).find((s) => norm(s.id) === norm(subId));
+  const leaf = (sub?.leaves || []).find((l) => norm(l.id) === norm(leafId));
 
+  const out = {};
+  ["en", "it", "es"].forEach((lang) => {
+    const parts = [
+      dept ? getTaxonomyNodeLabel(dept, lang) : String(deptId || "").trim(),
+      sub ? getTaxonomyNodeLabel(sub, lang) : String(subId || "").trim(),
+      leaf ? getTaxonomyNodeLabel(leaf, lang) : String(leafId || "").trim()
+    ].filter(Boolean);
+    out[lang] = parts.join(" • ");
+  });
+  return out;
+}
+
+function buildStrictDepartmentKeywords(deptId) {
+  const d = String(deptId || "").trim().toLowerCase();
+  if (/women|woman|lady|ladies|female|donna|mujer|زن/.test(d)) {
+    return ["women", "womens", "woman", "female", "donna", "mujer", "زنانه"];
+  }
+  if (/kid|child|baby|boy|girl|junior|bambin|niñ|بچ|کودک/.test(d)) {
+    return ["kids", "kid", "children", "child", "junior", "bambino", "bambini", "niños", "بچگانه", "کودک"];
+  }
+  if (/men|man|male|uomo|hombre|مرد/.test(d)) {
+    return ["men", "mens", "man", "male", "uomo", "hombre", "مردانه"];
+  }
+  return [];
+}
 async function startBackgroundAiWorker() {
   if (adminState.aiWorkerRunning) return;
   if (getActiveGeminiKeys().length === 0) {
@@ -2120,28 +2151,35 @@ async function startBackgroundAiWorker() {
     }
 
     try {
-     const base64Data = await getProductBase64ForAi(nextProd);
+ const base64Data = await getProductBase64ForAi(nextProd);
       if (!base64Data) {
         throw new Error("دانلود عکس محصول ناموفق بود (خطای CORS یا شبکه).");
       }
-      const parts = [{ inlineData: { mimeType: "image/webp", data: base64Data } }];
-
-      parts.push({
-        text: `Analyze this wholesale apparel product image. Return ONLY valid JSON (no markdown, no explanation).
-Category hint: ${nextProd.department || ""} > ${nextProd.subcategory || ""} > ${nextProd.leafSub || ""}
+      const categoryLabel = buildProductCategoryLabels(
+        nextProd.department,
+        nextProd.subcategory,
+        nextProd.leafSub
+      );
+      const parts = [
+        { inlineData: { mimeType: "image/webp", data: base64Data } },
+        {
+          text: `Analyze this wholesale apparel/footwear product image. Return ONLY valid JSON (no markdown, no explanation).
+Confirmed Category (100% Ground Truth from upload — DO NOT guess or contradict gender/age/category): ${categoryLabel.en || `${nextProd.department || ""} > ${nextProd.subcategory || ""} > ${nextProd.leafSub || ""}`}
 
 Rules:
-1. "brand": Exact visible brand/logo name in standard English spelling (e.g. "Nike", "Gucci", "Polo Ralph Lauren", "Stone Island"). Return "" if no clear brand or unbranded. Never guess.
+0. FOCUS ONLY ON THE CONFIRMED ITEM: Whether worn by a model, on a hanger, or flat-lay, inspect ONLY the item matching the Confirmed Category (e.g. if T-Shirt/Sweatshirt/Jacket, completely ignore the model's pants/shorts/shoes; if Shoes, ignore pants/socks).
+1. "brand": Exact visible brand/logo name in standard English spelling (e.g. "Nike", "Gucci", "Polo Ralph Lauren", "Stone Island", "Dior", "EA7"). Return "" if no clear brand or unbranded. Never guess.
 2. "garmentType": One short tag from: "polo", "crewneck", "vneck", "shorts_tracksuit", "sweatshirt_tracksuit", "hoodie", "jogger", "jeans", "cargo", "shirt", "jacket", "knitwear", "dress", "shoes", "bag", "accessory".
-3. "primaryColor": Single dominant garment color in simple English (e.g. "black", "white", "navy", "beige", "grey", "olive", "burgundy", "denim blue").
-4. "secondaryColors": Array of up to 2 noticeable accent/trim/print colors ([] if solid color).
+3. "primaryColor": Single dominant color of the CONFIRMED item in simple English (e.g. "black", "white", "navy", "beige", "grey", "olive", "burgundy", "denim blue").
+4. "secondaryColors": Array of up to 2 noticeable accent/trim/print colors on that item ([] if solid color).
 5. "components": If multi-piece set/tracksuit, list each piece with color (e.g. ["white t-shirt", "black shorts"]). Otherwise [].
 6. "season": One of "summer", "winter", "all-season".
-7. "attributes": Array of 3 to 5 short visual keywords in English only (fit, collar, sleeve, pattern, fabric look, e.g. "oversize", "crewneck", "short sleeve", "graphic print", "cotton"). Do NOT include brand name here.
+7. "attributes": Array of 3 to 5 short visual keywords in English only (fit, collar, sleeve, pattern, material look, e.g. "oversize", "crewneck", "short sleeve", "graphic print", "leather", "cotton"). Do NOT include brand name here.
 
 JSON format:
 {"brand":"","garmentType":"","primaryColor":"","secondaryColors":[],"components":[],"season":"","attributes":[]}`.trim()
-      });
+        }
+      ];
 
       const aiRes = await callGeminiWithRotator(
         [{ role: "user", parts }],
@@ -2237,13 +2275,15 @@ JSON format:
               ...(primaryColor ? [primaryColor] : []),
               ...secondaryColors,
               ...outfitComponents,
-              ...aiAttributes
+             ...aiAttributes,
+        ...buildStrictDepartmentKeywords(nextProd.department), categoryLabel.en.toLowerCase(), categoryLabel.it.toLowerCase(), categoryLabel.es.toLowerCase()
             ])
           )
         : expandedTags;
 
       const updates = {
         detectedBrand,
+        categoryLabel,
         garmentType: compatAiData.garmentType,
         primaryColor,
         secondaryColors,
