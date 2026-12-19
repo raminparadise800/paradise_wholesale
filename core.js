@@ -896,11 +896,42 @@ export async function loadCoreCatalogData() {
       });
     }
 
-    coreState.allProducts = Array.from(productsMap.values()).sort(
+   coreState.allProducts = Array.from(productsMap.values()).sort(
       (a, b) => (Number(b.createdAtMillis) || 0) - (Number(a.createdAtMillis) || 0)
     );
+    pruneDeletedProductsFromCart();
   } catch (err) {
     console.warn("Products load warning:", err.message);
+  }
+}
+
+function pruneDeletedProductsFromCart() {
+  if (!Array.isArray(coreState.allProducts) || coreState.allProducts.length === 0) return;
+  if (!Array.isArray(coreState.cart) || coreState.cart.length === 0) return;
+
+  const activeSkus = new Set();
+  for (const p of coreState.allProducts) {
+    if (p?.sku) activeSkus.add(String(p.sku).trim().toUpperCase());
+    if (p?.id) activeSkus.add(String(p.id).trim().toUpperCase());
+  }
+
+  const removedSkus = [];
+  const remainingCart = [];
+
+  for (const item of coreState.cart) {
+    const itemSku = String(item?.sku || "").trim().toUpperCase();
+    if (itemSku && activeSkus.has(itemSku)) {
+      remainingCart.push(item);
+    } else {
+      removedSkus.push(item?.sku || "Item");
+    }
+  }
+
+  if (removedSkus.length > 0) {
+    coreState.cart = remainingCart;
+    coreState.prunedCartSkus = removedSkus;
+    saveCartToStorage(true);
+    renderSteppedCartUI();
   }
 }
 
@@ -3005,7 +3036,7 @@ export function renderSteppedCartUI() {
   if (bottomBar) {
     bottomBar.classList.toggle("visible", stats.totalPieces > 0);
   }
-   const floatWaBtn = document.getElementById("floating-whatsapp-btn");
+  const floatWaBtn = document.getElementById("floating-whatsapp-btn");
   if (floatWaBtn) {
     if (stats.totalPieces > 0) {
       floatWaBtn.style.setProperty("display", "none", "important");
@@ -3055,6 +3086,31 @@ export function renderSteppedCartUI() {
 
   const listEl = document.getElementById("cart-items-list");
   if (listEl) {
+    const prunedList = Array.isArray(coreState.prunedCartSkus) ? coreState.prunedCartSkus : [];
+    let prunedNoticeHtml = "";
+    if (prunedList.length > 0) {
+      const count = prunedList.length;
+      const skuPreview = prunedList.slice(0, 3).map((s) => escapeHtml(s)).join(", ") + (count > 3 ? "…" : "");
+      const noticeTemplates = {
+        en: count === 1
+          ? `1 unavailable item was automatically removed (${skuPreview}).`
+          : `${count} unavailable items were automatically removed (${skuPreview}).`,
+        it: count === 1
+          ? `1 articolo non più disponibile è stato rimosso automaticamente (${skuPreview}).`
+          : `${count} articoli non più disponibili sono stati rimossi automaticamente (${skuPreview}).`,
+        es: count === 1
+          ? `1 artículo no disponible se eliminó automáticamente (${skuPreview}).`
+          : `${count} artículos no disponibles se eliminaron automáticamente (${skuPreview}).`
+      };
+      const noticeText = noticeTemplates[coreState.lang] || noticeTemplates.en;
+      prunedNoticeHtml = `
+        <div id="cart-pruned-notice" style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:7px 10px; border-radius:10px; font-size:0.73rem; font-weight:700;">
+          <span>ℹ️ ${noticeText}</span>
+          <button type="button" id="btn-dismiss-pruned-notice" aria-label="Close" style="border:none; background:none; color:#991b1b; font-weight:900; font-size:0.82rem; cursor:pointer; padding:0 4px; flex-shrink:0;">✕</button>
+        </div>
+      `;
+    }
+
     if (coreState.cart.length === 0) {
       const browseLabels = {
         en: "Browse Catalog",
@@ -3062,7 +3118,7 @@ export function renderSteppedCartUI() {
         es: "Explorar Catálogo"
       };
       const browseTxt = browseLabels[coreState.lang] || browseLabels.en;
-      listEl.innerHTML = `
+      listEl.innerHTML = prunedNoticeHtml + `
         <div style="text-align:center; padding:42px 18px; color:var(--text-muted); display:flex; flex-direction:column; align-items:center; gap:14px;">
           <div style="font-size:2.4rem; line-height:1;">🛒</div>
           <div style="font-size:0.86rem; font-weight:700; color:var(--text-main);">
@@ -3080,7 +3136,8 @@ export function renderSteppedCartUI() {
       document.getElementById("btn-empty-cart-browse")?.addEventListener("click", () => {
         document.getElementById("cart-drawer-backdrop")?.classList.remove("open");
       });
-    } else {      listEl.innerHTML = coreState.cart
+    } else {
+      listEl.innerHTML = prunedNoticeHtml + coreState.cart
         .map((item, idx) => {
           const itemPcs = item.packs * item.pcsPerPack;
           const displayBaseUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
@@ -3112,6 +3169,11 @@ export function renderSteppedCartUI() {
         })
         .join("");
     }
+
+    document.getElementById("btn-dismiss-pruned-notice")?.addEventListener("click", () => {
+      coreState.prunedCartSkus = [];
+      document.getElementById("cart-pruned-notice")?.remove();
+    });
   }
 
   const setTxt = (id, val) => {
@@ -3127,7 +3189,7 @@ export function renderSteppedCartUI() {
   if (feeRow) {
     feeRow.style.display = stats.smallOrderFee > 0 ? "flex" : "none";
   }
-   const isCartEmpty = coreState.cart.length === 0;
+  const isCartEmpty = coreState.cart.length === 0;
   const submitWaBtn = document.getElementById("btn-submit-whatsapp-order");
   if (submitWaBtn) {
     submitWaBtn.disabled = isCartEmpty;
