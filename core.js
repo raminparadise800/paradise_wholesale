@@ -1114,6 +1114,25 @@ export function buildShareableUrl(overrides = {}) {
 }
 
 export function syncBrowserHistoryState() {
+  const isSearchPage =
+    document.body?.dataset?.page === "search" ||
+    /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
+  if (isSearchPage) {
+    try {
+      const url = new URL(window.location.href);
+      if (coreState.lang) url.searchParams.set("lang", coreState.lang);
+      if (coreState.searchQuery) url.searchParams.set("q", coreState.searchQuery);
+      else url.searchParams.delete("q");
+      if (coreState.dept) url.searchParams.set("dept", coreState.dept);
+      else url.searchParams.delete("dept");
+      if (coreState.activeProductSku) url.searchParams.set("sku", coreState.activeProductSku);
+      else url.searchParams.delete("sku");
+      window.history.replaceState({ ...coreState }, "", `${url.pathname}${url.search}`);
+    } catch (e) {}
+    return;
+  }
+
   const newUrl = buildShareableUrl();
   try {
     const parsed = new URL(newUrl);
@@ -2187,26 +2206,61 @@ export function bindSmartHeaderAndGlassEvents() {
     }
   });
 
-  document.getElementById("btn-toggle-search")?.addEventListener("click", () => {
-    const drawer = document.getElementById("search-drawer-bar");
-    if (!drawer) return;
-    drawer.classList.toggle("open");
-    if (drawer.classList.contains("open")) {
-      document.getElementById("catalog-live-search")?.focus();
+document.getElementById("btn-toggle-search")?.addEventListener("click", () => {
+    const isSearchPage =
+      document.body?.dataset?.page === "search" ||
+      /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
+    if (!isSearchPage) {
+      const targetUrl = new URL("search.html", import.meta.url);
+      if (coreState.lang) targetUrl.searchParams.set("lang", coreState.lang);
+      window.location.href = targetUrl.toString();
+      return;
+    }
+
+    const inp = document.getElementById("catalog-live-search");
+    if (inp) {
+      inp.focus();
+      inp.select?.();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   });
 
   document.getElementById("catalog-live-search")?.addEventListener("input", (e) => {
     coreState.searchQuery = e.target.value.trim();
     coreState.displayLimit = 12;
+    const isSearchPage =
+      document.body?.dataset?.page === "search" ||
+      /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+    if (isSearchPage) {
+      const url = new URL(window.location.href);
+      if (coreState.searchQuery) {
+        url.searchParams.set("q", coreState.searchQuery);
+      } else {
+        url.searchParams.delete("q");
+      }
+      window.history.replaceState(null, "", url.toString());
+    }
     renderEntireCatalogView(false);
   });
 
   document.getElementById("btn-clear-search")?.addEventListener("click", () => {
     coreState.searchQuery = "";
     const inp = document.getElementById("catalog-live-search");
-    if (inp) inp.value = "";
-    document.getElementById("search-drawer-bar")?.classList.remove("open");
+    if (inp) {
+      inp.value = "";
+      inp.focus();
+    }
+    const isSearchPage =
+      document.body?.dataset?.page === "search" ||
+      /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+    if (isSearchPage) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("q");
+      window.history.replaceState(null, "", url.toString());
+    } else {
+      document.getElementById("search-drawer-bar")?.classList.remove("open");
+    }
     renderEntireCatalogView(false);
   });
 
@@ -2231,7 +2285,6 @@ export function bindSmartHeaderAndGlassEvents() {
       renderEntireCatalogView(false);
     }
   });
-
   document.getElementById("visual-categories-grid")?.addEventListener("click", (e) => {
     const deptCard = e.target.closest("[data-select-dept]");
     if (deptCard) {
@@ -2391,10 +2444,26 @@ export function getFinalFilteredProducts() {
 }
 
 export function getLocalizedProductTitle(prod) {
-  const useBrand = Boolean(coreState.searchQuery);
-  const titleObj = useBrand ? prod.brandTitle || prod.publicTitle : prod.publicTitle || prod.brandTitle;
-  if (!titleObj) return `Premium Garment • Code ${prod.sku || prod.id}`;
-  return titleObj[coreState.lang] || titleObj.en || `Premium Garment • Code ${prod.sku || prod.id}`;
+  const isSearchPage =
+    document.body?.dataset?.page === "search" ||
+    /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
+  const code = prod?.sku || prod?.id || "";
+  const safeFallback = code ? `Wholesale Apparel • ${code}` : "Wholesale Apparel";
+
+  if (isSearchPage) {
+    const brandText = prod?.brandTitle?.[coreState.lang] || prod?.brandTitle?.en || "";
+    if (brandText) return brandText;
+
+    const pubText = prod?.publicTitle?.[coreState.lang] || prod?.publicTitle?.en || safeFallback;
+    const rawBrand = String(prod?.detectedBrand || prod?.brand || "").trim();
+    if (rawBrand && !pubText.toLowerCase().includes(rawBrand.toLowerCase())) {
+      return `${rawBrand} ${pubText}`;
+    }
+    return pubText;
+  }
+
+  return prod?.publicTitle?.[coreState.lang] || prod?.publicTitle?.en || safeFallback;
 }
 
 export function getLocalizedProductDesc(prod) {
@@ -2512,7 +2581,11 @@ export function renderProductsCatalogGrid() {
   const loadMoreBtn = document.getElementById("btn-load-more-products");
   if (!section || !grid) return;
 
-  if (!isProductStageActive()) {
+  const isSearchPage =
+    document.body?.dataset?.page === "search" ||
+    /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
+  if (!isSearchPage && !isProductStageActive()) {
     section.style.display = "none";
     grid.innerHTML = "";
     if (loadMoreBtn) loadMoreBtn.style.display = "none";
@@ -2520,12 +2593,26 @@ export function renderProductsCatalogGrid() {
   }
 
   section.style.display = "block";
-  const filtered = getFinalFilteredProducts();
+  const filtered = isSearchPage ? getSmartSearchFilteredProducts() : getFinalFilteredProducts();
+  if (isSearchPage) {
+    coreState.lastSearchTotal = filtered.length;
+  }
 
   if (filtered.length === 0) {
+    const emptyMsgs = {
+      en: isSearchPage
+        ? "No matching models found. Try another brand, color, SKU, or clear filters."
+        : "No products uploaded in this category yet.",
+      it: isSearchPage
+        ? "Nessun modello trovato. Prova un altro brand, colore, codice o rimuovi i filtri."
+        : "No products uploaded in this category yet.",
+      es: isSearchPage
+        ? "No se encontraron modelos. Prueba otra marca, color, código o quita los filtros."
+        : "No products uploaded in this category yet."
+    };
     grid.innerHTML = `
       <div style="grid-column: 1 / -1; text-align:center; padding:42px 16px; background:#fff; border-radius:14px; border:1px solid var(--border); color:var(--text-muted); font-weight:700;">
-        No products uploaded in this category yet.
+        ${emptyMsgs[coreState.lang] || emptyMsgs.en}
       </div>
     `;
     if (loadMoreBtn) loadMoreBtn.style.display = "none";
@@ -2559,8 +2646,17 @@ export function renderProductsCatalogGrid() {
       const currentSlideIdx = coreState.cardSlideIndexMap.get(p.id || p.sku) || 0;
       const activeImgSrc =
         currentSlideIdx === 0 ? p.thumbUrl || imagesList[0] || "" : imagesList[currentSlideIdx] || p.thumbUrl || "";
+      const fallbackImgSrc = imagesList[0] || p.imageUrl || "";
 
       const loadingAttr = idx < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"';
+
+      const catBadgeText = isSearchPage
+        ? escapeHtml(
+            p?.categoryLabel?.[coreState.lang] ||
+              p?.categoryLabel?.en ||
+              [p.department, p.subcategory || p.category].filter(Boolean).join(" • ")
+          )
+        : "";
 
       const multiImageControls =
         imagesList.length > 1
@@ -2578,7 +2674,7 @@ export function renderProductsCatalogGrid() {
       return `
         <article class="prod-card" data-prod-card="${sku}">
           <div class="prod-media-box" data-open-lightbox="${sku}">
-            <img src="${escapeHtml(activeImgSrc)}" alt="${title}" ${loadingAttr} />
+            <img src="${escapeHtml(activeImgSrc)}" alt="${title}" ${loadingAttr} data-fallback-src="${escapeHtml(fallbackImgSrc)}" onerror="if(this.dataset.fallbackSrc && this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}else{const c=this.closest('.prod-card');if(c)c.style.display='none';}" />
 
             <div class="prod-top-badges">
               <div>
@@ -2596,6 +2692,7 @@ export function renderProductsCatalogGrid() {
                 <span class="prod-unit-price">${formatMoney(displayUnit, false)} <small>${t("perPc")}</small></span>
                 <span class="prod-pack-badge">${pcs} ${t("pcsUnit")} (${formatMoney(packTotal, false)})</span>
               </div>
+              ${catBadgeText ? `<div class="prod-cat-chip">${catBadgeText}</div>` : ""}
               <div class="prod-title-line" title="${title}">${title}</div>
               <div class="prod-size-line">${t("sizesLabel")} ${sizes} • <strong>${sku}</strong></div>
             </div>
@@ -2608,6 +2705,155 @@ export function renderProductsCatalogGrid() {
       `;
     })
     .join("");
+}
+
+function getSmartSearchFilteredProducts() {
+  const norm = (v) =>
+    String(v || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ı/g, "i")
+      .replace(/[-_/]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const synonymGroups = [
+    ["black", "nero", "negro", "siyah"],
+    ["white", "bianco", "blanco", "beyaz"],
+    ["navy", "blu", "azul marino", "lacivert"],
+    ["blue", "azzurro", "azul", "mavi"],
+    ["red", "rosso", "rojo", "kirmizi"],
+    ["green", "verde", "yesil"],
+    ["grey", "gray", "grigio", "gris", "gri"],
+    ["beige", "cream", "crema", "ecru", "beig", "bej"],
+    ["brown", "marrone", "marron", "kahverengi"],
+    ["pink", "rosa", "pembe"],
+    ["yellow", "giallo", "amarillo", "sari"],
+    ["burgundy", "bordeaux", "burdeos", "bordo"],
+    ["khaki", "cachi", "haki"],
+    ["tracksuit", "tracksuits", "tuta", "tute", "chandal", "esofman"],
+    ["hoodie", "hoodies", "felpa", "sudadera"],
+    ["tshirt", "t shirt", "tee", "maglietta", "camiseta"],
+    ["polo", "polo shirt", "polos"],
+    ["jeans", "denim", "vaqueros"],
+    ["jacket", "jackets", "giacca", "giubbotto", "chaqueta", "cazadora"],
+    ["coat", "cappotto", "abrigo"],
+    ["pants", "trousers", "pantaloni", "pantalones"],
+    ["shorts", "pantaloncini", "bermudas"],
+    ["shirt", "camicia", "camisa"],
+    ["sweater", "knitwear", "maglione", "jersey", "sueter"],
+    ["shoes", "scarpe", "zapatos", "sneakers"],
+    ["bag", "bags", "borsa", "borse", "bolso", "bolsos"],
+    ["dress", "abito", "vestito", "vestido"],
+    ["men", "mens", "man", "uomo", "hombre"],
+    ["women", "womens", "woman", "donna", "mujer"],
+    ["kids", "kid", "child", "bambino", "bambini", "ninos", "nino"]
+  ];
+
+  const expandToken = (tok) => {
+    for (const grp of synonymGroups) {
+      if (grp.includes(tok)) return grp;
+    }
+    return [tok];
+  };
+
+  const rawQuery = norm(coreState.searchQuery);
+  const queryTokens = rawQuery ? rawQuery.split(" ").filter(Boolean) : [];
+  const deptFilter = norm(coreState.dept);
+  const brandFilter = norm(coreState.searchBrand);
+  const sortMode = coreState.searchSort || "relevance";
+
+  const scored = [];
+
+  for (const p of coreState.allProducts || []) {
+    if (deptFilter && norm(p.department) !== deptFilter) continue;
+
+    const pBrand = norm(p.detectedBrand || p.brand || "");
+    if (brandFilter && pBrand !== brandFilter) continue;
+
+    if (queryTokens.length === 0) {
+      scored.push({ prod: p, score: 0 });
+      continue;
+    }
+
+    const skuText = norm(p.sku || p.id);
+    const primaryColor = norm(p.primaryColor || "");
+    const secondaryColors = Array.isArray(p.secondaryColors) ? p.secondaryColors.map(norm).filter(Boolean) : [];
+    const brandTitles = norm([p.brandTitle?.en, p.brandTitle?.it, p.brandTitle?.es].join(" "));
+    const publicTitles = norm([p.publicTitle?.en, p.publicTitle?.it, p.publicTitle?.es].join(" "));
+    const taxonomyText = norm(
+      [
+        p.department,
+        p.category,
+        p.subcategory,
+        p.leafSub,
+        p.categoryLabel?.en,
+        p.categoryLabel?.it,
+        p.categoryLabel?.es,
+        p.garmentType
+      ].join(" ")
+    );
+    const attrsText = norm(
+      [
+        ...(Array.isArray(p.attributes) ? p.attributes : []),
+        ...(Array.isArray(p.components) ? p.components : []),
+        p.season,
+        p.sizeRange,
+        ...(Array.isArray(p.searchKeywords) ? p.searchKeywords : [])
+      ].join(" ")
+    );
+
+    const fullHaystack = `${skuText} ${pBrand} ${brandTitles} ${publicTitles} ${primaryColor} ${secondaryColors.join(" ")} ${taxonomyText} ${attrsText}`;
+
+    let score = 0;
+    if (skuText === rawQuery) score += 2000;
+    else if (skuText.includes(rawQuery)) score += 800;
+
+    if (pBrand && pBrand === rawQuery) score += 1200;
+
+    let allTokensMatched = true;
+    for (const tok of queryTokens) {
+      const variants = expandToken(tok);
+      const matchedIn = (str) => Boolean(str) && variants.some((v) => str.includes(v));
+
+      if (!matchedIn(fullHaystack)) {
+        allTokensMatched = false;
+        break;
+      }
+
+      if (skuText.includes(tok)) score += 350;
+      if (pBrand && (pBrand === tok || pBrand.startsWith(tok))) score += 500;
+      else if (pBrand && pBrand.includes(tok)) score += 360;
+
+      if (matchedIn(primaryColor)) score += 220;
+      else if (secondaryColors.some((sc) => matchedIn(sc))) score += 45;
+
+      if (matchedIn(brandTitles) || matchedIn(publicTitles)) score += 130;
+      if (matchedIn(taxonomyText)) score += 110;
+      if (matchedIn(attrsText)) score += 70;
+    }
+
+    if (allTokensMatched) {
+      scored.push({ prod: p, score });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (sortMode === "price_asc") {
+      return (Number(a.prod.unitPrice) || 0) - (Number(b.prod.unitPrice) || 0);
+    }
+    if (sortMode === "price_desc") {
+      return (Number(b.prod.unitPrice) || 0) - (Number(a.prod.unitPrice) || 0);
+    }
+    if (sortMode === "newest") {
+      return (Number(b.prod.createdAtMillis) || 0) - (Number(a.prod.createdAtMillis) || 0);
+    }
+    if (b.score !== a.score) return b.score - a.score;
+    return (Number(b.prod.createdAtMillis) || 0) - (Number(a.prod.createdAtMillis) || 0);
+  });
+
+  return scored.map((item) => item.prod);
 }
 
 export function stepCardMiniSlider(sku, direction) {
@@ -4213,6 +4459,20 @@ export function bindCartAndWhatsappEvents() {
   document.getElementById("footer-wa-link")?.addEventListener("click", fireDirectWhatsappClickEvent);
 }
 export function renderEntireCatalogView(triggerNudge = false) {
+  const isSearchPage =
+    document.body?.dataset?.page === "search" ||
+    /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
+  if (isSearchPage) {
+    renderDynamicPriceFilterBar();
+    renderProductsCatalogGrid();
+    applyDynamicBrandingAndFooter();
+    if (typeof window._paradiseSyncSearchUI === "function") {
+      window._paradiseSyncSearchUI();
+    }
+    return;
+  }
+
   updateBackButtonVisibility();
   renderVisualCategoryCards();
   renderHomeExclusiveShowcase();
@@ -4223,6 +4483,10 @@ export function renderEntireCatalogView(triggerNudge = false) {
 }
 
 export async function initParadiseCatalogCore() {
+  const isSearchPage =
+    document.body?.dataset?.page === "search" ||
+    /(?:^|\/)search(?:\.html)?$/i.test(window.location.pathname);
+
   const initialParams = new URLSearchParams(window.location.search);
   const initialOrderCode = (initialParams.get("order") || "").trim();
   const initialItemsParam = (initialParams.get("items") || "").trim();
@@ -4264,6 +4528,7 @@ export async function initParadiseCatalogCore() {
 
   // ۲. نمایش آنی منوها از کش محلی (۰ میلی‌ثانیه) یا اسکلتون شیشه‌ای در اولین بازدید (هرگز صفحه خالی نمی‌ماند)
   const isPlainHomeLanding =
+    !isSearchPage &&
     !initialOrderCode &&
     !initialItemsParam &&
     !initialParams.get("dept") &&
@@ -4272,7 +4537,7 @@ export async function initParadiseCatalogCore() {
     !initialParams.get("search");
 
   const hydratedInstant = hydrateInstantBootCache(isPlainHomeLanding);
-  if (!hydratedInstant && !initialParams.get("product")) {
+  if (!hydratedInstant && !initialParams.get("product") && !isSearchPage) {
     renderInitialCategorySkeletons();
   }
   renderSteppedCartUI();
@@ -4289,6 +4554,32 @@ export async function initParadiseCatalogCore() {
   saveInstantBootCache();
 
   resolveCurrentRouteFromUrl();
+
+  if (isSearchPage) {
+    const qParam = (initialParams.get("q") || initialParams.get("search") || "").trim();
+    const deptParam = (initialParams.get("dept") || "").trim();
+    const skuParam = (initialParams.get("sku") || initialParams.get("product") || "").trim();
+    const langParam = (initialParams.get("lang") || "").trim().toLowerCase();
+
+    if (["en", "it", "es"].includes(langParam)) {
+      coreState.lang = langParam;
+      try {
+        localStorage.setItem("paradise_lang", langParam);
+      } catch (e) {}
+    }
+
+    coreState.searchQuery = qParam;
+    coreState.dept = deptParam;
+    coreState.cat = "";
+    coreState.sub = "";
+    if (skuParam) coreState.activeProductSku = skuParam;
+
+    const searchInputEl = document.getElementById("catalog-live-search");
+    if (searchInputEl && qParam) {
+      searchInputEl.value = qParam;
+    }
+  }
+
   applyLocalizedStaticTexts();
   initGoogleAdsAndAnalyticsTag();
   syncBrowserHistoryState();
