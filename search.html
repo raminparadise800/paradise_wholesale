@@ -1305,12 +1305,12 @@
       accessories: { en: "Accessories", it: "Accessori", es: "Accesorios" }
     };
 
-    const esc = (s) =>
+   const esc = (s) =>
       String(s || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
+        .replace(/&/g, "\x26amp;")
+        .replace(/</g, "\x26lt;")
+        .replace(/>/g, "\x26gt;")
+        .replace(/"/g, "\x26quot;");
 
     const norm = (s) =>
       String(s || "")
