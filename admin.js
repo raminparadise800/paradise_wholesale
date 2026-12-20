@@ -2004,7 +2004,7 @@ async function getProductBase64ForAi(prod) {
   if (cached) return cached;
 
   try {
-    const res = await fetch(const res = await fetch(prod.imageUrl || prod.thumbUrl););
+  const res = await fetch(prod.imageUrl || prod.thumbUrl);
     const blob = await res.blob();
     return await new Promise((resolve) => {
       const reader = new FileReader();
