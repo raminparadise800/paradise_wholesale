@@ -1134,12 +1134,11 @@ async function compressImageToDualWebP(file, watermarkCode = "") {
             });
 
           const [hdRes, thumbRes] = await Promise.all([
-            renderCanvasBlob(1200, 0.85, false),
+            renderCanvasBlob(1200, 0.85, true),
             renderCanvasBlob(420, 0.76, true)
           ]);
 
-          const aiBase64 = (thumbRes.dataUrl || "").split(",")[1] || "";
-
+          const aiBase64 = (hdRes.dataUrl || "").split(",")[1] || "";
           resolve({
             file,
             fileName: file.name,
@@ -1260,6 +1259,7 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true, options
   const temperature = typeof options.temperature === "number" ? options.temperature : 0.35;
   const maxOutputTokens = typeof options.maxOutputTokens === "number" ? options.maxOutputTokens : undefined;
   const disableThinking = options.disableThinking !== false;
+  const thinkingBudget = typeof options.thinkingBudget === "number" ? options.thinkingBudget : null;
   const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 45000;
 
   let lastError = null;
@@ -1277,9 +1277,13 @@ async function callGeminiWithRotator(contentsPayload, expectJson = true, options
         ...(expectJson ? { responseMimeType: "application/json" } : {})
       };
 
-      // خاموش کردن توکن‌های تفکر پنهان فقط روی سری 2.5 برای کاهش شدید هزینه
-      if (disableThinking && /gemini-2\.5/i.test(modelName)) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+   // کنترل دقیق بودجه تفکر روی سری 2.5 (پیش‌فرض ۰ برای کمترین هزینه، یا سقف محدود در مرحله دوم)
+      if (/gemini-2\.5/i.test(modelName)) {
+        if (thinkingBudget !== null) {
+          generationConfig.thinkingConfig = { thinkingBudget };
+        } else if (disableThinking) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
       }
 
       const bodyObj = {
@@ -2000,7 +2004,7 @@ async function getProductBase64ForAi(prod) {
   if (cached) return cached;
 
   try {
-    const res = await fetch(prod.thumbUrl || prod.imageUrl);
+    const res = await fetch(const res = await fetch(prod.imageUrl || prod.thumbUrl););
     const blob = await res.blob();
     return await new Promise((resolve) => {
       const reader = new FileReader();
@@ -2395,15 +2399,25 @@ async function startBackgroundAiWorker() {
         nextProd.subcategory,
         nextProd.leafSub
       );
-      const parts = [
+     const parts = [
         { inlineData: { mimeType: "image/webp", data: base64Data } },
         {
-          text: `Analyze this wholesale apparel/footwear product image. Return ONLY valid JSON (no markdown, no explanation).
+          text: `Analyze this wholesale apparel/footwear product image with close attention to small brand emblems, woven monograms, collar labels, patches, and signature trims. Return ONLY valid JSON (no markdown, no explanation).
 Confirmed Category (100% Ground Truth from upload — DO NOT guess or contradict gender/age/category): ${categoryLabel.en || `${nextProd.department || ""} > ${nextProd.subcategory || ""} > ${nextProd.leafSub || ""}`}
 
 Rules:
-0. FOCUS ONLY ON THE CONFIRMED ITEM: Whether worn by a model, on a hanger, or flat-lay, inspect ONLY the item matching the Confirmed Category (e.g. if T-Shirt/Sweatshirt/Jacket, completely ignore the model's pants/shorts/shoes; if Shoes, ignore pants/socks).
-1. "brand": Exact visible brand/logo name in standard English spelling (e.g. "Nike", "Gucci", "Polo Ralph Lauren", "Stone Island", "Dior", "EA7"). Return "" if no clear brand or unbranded. Never guess.
+0. FOCUS ONLY ON THE CONFIRMED ITEM: Whether worn by a model, on a hanger, or flat-lay, inspect ONLY the item matching the Confirmed Category (if T-Shirt/Sweatshirt/Jacket, ignore pants/shorts/shoes; if Shoes, ignore pants/socks; if Tracksuit/Set, inspect both top and bottom).
+1. "brand": Identify the brand in standard ASCII English spelling by inspecting chest/sleeve/leg badges, metal triangles, embroidered animals/icons, all-over tonal/jacquard monograms, inner neck/collar tags, zipper pulls, and signature trims—even when text is tiny, partially covered, or absent.
+   Visual cues:
+   - Inverted metal/enameled triangle badge on chest, pocket, sleeve, or leg => "Prada"
+   - Small green or tonal crocodile/alligator on chest or leg => "Lacoste"
+   - Interlocking "CC" monogram (printed, embossed, tonal jacquard) or partial "CHA..." => "Chanel"
+   - Repeating "H" knit/pattern, orange inner collar trim/box patch, or H neck tag => "Hermes"
+   - Interlocking "GG" / green-red-green stripe => "Gucci" | "LV"/quatrefoil => "Louis Vuitton" | Oblique "DIOR"/"CD"/bee => "Dior" | Inverted "FF" => "Fendi"
+   - Nova check/knight => "Burberry" | Medusa/Greca border => "Versace" | Sleeve compass patch => "Stone Island" | Goggle lens => "C.P. Company" | Sleeve rooster/bell crest => "Moncler"
+   - Polo player on horse => "Polo Ralph Lauren" | Small red-white-blue flag => "Tommy Hilfiger" | Eagle/"GA" => "Emporio Armani" (or "EA7" if "EA7" printed)
+   - Laurel wreath => "Fred Perry" | Shark crest => "Paul & Shark" | Skull/hex "PP" => "Philipp Plein" | "YSL" => "Saint Laurent" | 4G => "Givenchy" | VLogo => "Valentino" | "BB" => "Balenciaga" | "BALMAIN"/embossed gold buttons => "Balmain" | Heart with "A" => "Ami Paris" | "DG" => "Dolce & Gabbana" | Tiger head => "Kenzo" | Bear => "Moschino" | "BOSS" => "Hugo Boss" | Swoosh => "Nike" | 3 stripes/trefoil => "Adidas" | Leaping cat => "Puma" | Half-dome => "The North Face"
+   Return "" ONLY if the garment has NO visible logo, emblem, monogram, or brand tag.
 2. "garmentType": One short tag from: "polo", "crewneck", "vneck", "shorts_tracksuit", "sweatshirt_tracksuit", "hoodie", "jogger", "jeans", "cargo", "shirt", "jacket", "knitwear", "dress", "shoes", "bag", "accessory".
 3. "primaryColor": Single dominant color of the CONFIRMED item in simple English (e.g. "black", "white", "navy", "beige", "grey", "olive", "burgundy", "denim blue").
 4. "secondaryColors": Array of up to 2 noticeable accent/trim/print colors on that item ([] if solid color).
@@ -2422,7 +2436,7 @@ JSON format:
         {
           model: "gemini-2.5-flash",
           fallbackModels: [],
-          temperature: 0.2,
+          temperature: 0.1,
           maxOutputTokens: 450,
           disableThinking: true
         }
@@ -2435,8 +2449,38 @@ JSON format:
           : {};
 
       const rawBrand = String(aiRes?.brand || "").trim();
-      const detectedBrand = /^(none|unbranded|unknown|n\/a|generic)$/i.test(rawBrand) ? "" : rawBrand;
-      const primaryColor = String(aiRes?.primaryColor || aiRes?.primary_color || "").trim().toLowerCase();
+      let detectedBrand = /^(none|unbranded|unknown|n\/a|generic|plain)$/i.test(rawBrand) ? "" : rawBrand;
+
+      // مرحله دوم هوشمند (فقط اگر مرحله اول برندی پیدا نکرد، یک بررسی دقیقِ کم‌هزینه با سقف ۲۵۶ توکن تفکر انجام می‌دهد)
+      if (!detectedBrand) {
+        try {
+          const verifyParts = [
+            { inlineData: { mimeType: "image/webp", data: base64Data } },
+            {
+              text: `Inspect ONLY the ${categoryLabel.en || nextProd.department || "garment"} closely for any subtle/small brand identifier: metal/enameled chest or leg triangle (Prada), tiny green/tonal crocodile (Lacoste), tonal/embossed interlocking CC or partial "CHA..." (Chanel), repeating H knit/orange collar trim/H tag (Hermes), GG/web stripe (Gucci), FF (Fendi), LV (Louis Vuitton), CD/Oblique (Dior), compass patch (Stone Island), rooster crest (Moncler), polo horse (Polo Ralph Lauren), eagle/EA7 (Emporio Armani), small flag (Tommy Hilfiger), Medusa/Greca (Versace), nova check (Burberry), laurel wreath (Fred Perry), shark (Paul & Shark), Balmain, Dolce & Gabbana, Philipp Plein, Hugo Boss, Nike, Adidas, Puma.
+Return ONLY valid JSON: {"brand":""} using standard ASCII English brand name, or "" if truly plain/unbranded.`
+            }
+          ];
+          const verifyRes = await callGeminiWithRotator(
+            [{ role: "user", parts: verifyParts }],
+            true,
+            {
+              model: "gemini-2.5-flash",
+              fallbackModels: [],
+              temperature: 0.1,
+              maxOutputTokens: 420,
+              disableThinking: false,
+              thinkingBudget: 256
+            }
+          );
+          const vBrand = String(verifyRes?.brand || "").trim();
+          if (vBrand && !/^(none|unbranded|unknown|n\/a|generic|plain)$/i.test(vBrand)) {
+            detectedBrand = vBrand;
+          }
+        } catch (_) {
+          // اگر مرحله دوم خطا داد، نتیجه کامل مرحله اول بدون اختلال حفظ می‌شود
+        }
+      }      const primaryColor = String(aiRes?.primaryColor || aiRes?.primary_color || "").trim().toLowerCase();
       const secondaryColorsRaw = Array.isArray(aiRes?.secondaryColors)
         ? aiRes.secondaryColors
         : Array.isArray(aiRes?.secondary_colors)
