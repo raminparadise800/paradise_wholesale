@@ -1324,11 +1324,15 @@
       return SEARCH_I18N[coreState.lang] || SEARCH_I18N.en;
     }
 
-    function translateDeptName(rawDept) {
+ function translateDeptName(rawDept) {
       const key = norm(rawDept);
       const lang = coreState.lang || "en";
-      for (const [k, map] of Object.entries(DEPT_LABELS)) {
-        if (key === k || key.includes(k)) return map[lang] || map.en;
+      if (DEPT_LABELS[key]) return DEPT_LABELS[key][lang] || DEPT_LABELS[key].en;
+      const orderedKeys = ["women", "men", "kids", "shoes", "bags", "accessories"];
+      for (const k of orderedKeys) {
+        if (new RegExp(`(^|[^a-z])${k}s?([^a-z]|$)`).test(key)) {
+          return DEPT_LABELS[k][lang] || DEPT_LABELS[k].en;
+        }
       }
       const taxMatch = (coreState.taxonomy || []).find(
         (t) => norm(t.slug || t.id || t.en) === key
@@ -1463,10 +1467,15 @@
           deptCounts.get(key).count += 1;
         }
 
-        const preferredOrder = ["men", "women", "kids", "shoes", "bags", "accessories"];
+     const preferredOrder = ["men", "women", "kids", "shoes", "bags", "accessories"];
+        const getDeptOrderIdx = (slug) => {
+          const exact = preferredOrder.indexOf(slug);
+          if (exact !== -1) return exact;
+          return preferredOrder.findIndex((k) => new RegExp(`(^|[^a-z])${k}s?([^a-z]|$)`).test(slug));
+        };
         const sortedDepts = Array.from(deptCounts.entries()).sort((a, b) => {
-          const ia = preferredOrder.findIndex((k) => a[0].includes(k));
-          const ib = preferredOrder.findIndex((k) => b[0].includes(k));
+          const ia = getDeptOrderIdx(a[0]);
+          const ib = getDeptOrderIdx(b[0]);
           if (ia !== -1 && ib !== -1) return ia - ib;
           if (ia !== -1) return -1;
           if (ib !== -1) return 1;
