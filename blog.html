@@ -288,6 +288,29 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       gap: 6px;
       flex: 1;
     }
+    .footer-social-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .footer-social-pill:hover {
+      background: rgba(212, 175, 55, 0.18);
+      border-color: var(--gold);
+    }
+    .footer-social-pill svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
     .site-footer {
       padding-bottom: 92px;
     }
@@ -332,7 +355,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="top-bar-highlights">
         <span>✈️ <strong>Door-to-Door Air Cargo:</strong> 3–5 Days</span>
         <span>📦 <strong>MOQ:</strong> 1 Pack / <strong>VIP:</strong> 25+ pcs</span>
-        <a href="#whatsapp" id="topbar-blog-wa" style="color: var(--gold-light); font-weight: 700;">
+        <a
+          href="https://wa.me/905459099395?text=Hello%20Paradise%20Wholesale%20Istanbul!%20I%20visited%20your%20B2B%20Blog%20and%20would%20like%20wholesale%20catalog%20details."
+          target="_blank"
+          rel="noopener"
+          id="topbar-blog-wa"
+          data-wa-direct="blog_topbar"
+          style="color: var(--gold-light); font-weight: 700;"
+        >
           WhatsApp: <span data-config-whatsapp-display>+90 545 909 93 95</span>
         </a>
       </div>
@@ -344,7 +374,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
        ======================================================================== -->
   <header class="site-header" id="top">
     <div class="container header-inner">
-      <a href="index.html" class="brand-logo" aria-label="Paradise Wholesale Clothing Home">
+      <a href="index.html" class="brand-logo" data-keep-lang aria-label="Paradise Wholesale Clothing Home">
         <span class="brand-logo-main">
           PARADISE <span class="brand-logo-dot"></span>
         </span>
@@ -352,12 +382,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </a>
 
       <nav class="main-nav" aria-label="Main Wholesale Navigation">
-        <a href="index.html" data-blog-i18n="navHome">Home</a>
-        <a href="index.html" data-blog-i18n="navCatalog">Full Catalog</a>
+        <a href="index.html" data-keep-lang data-blog-i18n="navHome">Home</a>
+        <a href="index.html" data-keep-lang data-blog-i18n="navCatalog">Full Catalog</a>
         <a href="index.html?dept=men" data-blog-i18n="navMen">Men</a>
         <a href="index.html?dept=women" data-blog-i18n="navWomen">Women</a>
-        <a href="reviews.html" data-blog-i18n="navReviews">Reviews</a>
-        <a href="blog.html" class="active" data-blog-i18n="navBlog">B2B Blog</a>
+        <a href="reviews.html" data-keep-lang data-blog-i18n="navReviews">Reviews</a>
+        <a href="blog.html" data-keep-lang class="active" data-blog-i18n="navBlog">B2B Blog</a>
       </nav>
 
       <!-- Smart Live Catalog Search Bar -->
@@ -455,9 +485,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <section class="blog-hero" style="padding-block: 32px 36px;">
         <div class="container">
           <nav style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.8rem; color:#cbd5e1; margin-bottom:14px;" aria-label="Breadcrumb">
-            <a href="index.html" data-blog-i18n="navHome">Home</a>
+            <a href="index.html" data-keep-lang data-blog-i18n="navHome">Home</a>
             <span style="color:var(--gold);">/</span>
-            <a href="blog.html" id="back-to-blog-list" style="color:var(--gold-light); font-weight:700;" data-blog-i18n="navBlog">B2B Blog</a>
+            <a href="blog.html" data-keep-lang id="back-to-blog-list" style="color:var(--gold-light); font-weight:700;" data-blog-i18n="navBlog">B2B Blog</a>
             <span style="color:var(--gold);">/</span>
             <span id="article-breadcrumb-title" style="color:#ffffff;">Article</span>
           </nav>
@@ -521,7 +551,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <div class="faq-list" id="article-faq-list"></div>
               </div>
 
-              <!-- Luxury B2B Wholesale CTA Box (100% Google Ads WhatsApp Conversion Tracked) -->
+              <!-- Luxury B2B Wholesale CTA Box (Direct Mobile-Safe WhatsApp Link + GTM Tracking) -->
               <div class="b2b-article-cta-box">
                 <span class="top-bar-badge" style="margin-bottom:10px;">
                   Direct Istanbul Supplier • MOQ from 1 Pack (Best Rate 25+ pcs) • Door-to-Door Air Cargo (3–5 Days)
@@ -533,13 +563,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                   Start with just 1 serie pack to inspect our Turkish cotton and stitching quality, or combine 25+ units across any categories to unlock our best wholesale tier. Door-to-Door customs-cleared air cargo in 3–5 days to Italy, Spain, UK, USA & worldwide.
                 </p>
                 <div style="display:flex; flex-wrap:wrap; gap:12px;">
-                  <button type="button" class="btn btn-whatsapp" id="article-cta-wa-btn">
+                  <a
+                    href="https://wa.me/905459099395?text=Hello%20Paradise%20Wholesale%20Istanbul!%20I%20read%20your%20B2B%20guide%20and%20want%20wholesale%20serie%20pack%20pricing."
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-whatsapp"
+                    id="article-cta-wa-btn"
+                    data-wa-direct="blog_article_cta"
+                  >
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
                     </svg>
                     <span data-blog-i18n="ctaBoxWaBtn">Get VIP Catalog & Wholesale Quote on WhatsApp</span>
-                  </button>
-                  <a href="index.html" class="btn btn-gold" data-blog-i18n="ctaBoxCatalogBtn">
+                  </a>
+                  <a href="index.html" data-keep-lang class="btn btn-gold" data-blog-i18n="ctaBoxCatalogBtn">
                     Browse Wholesale Serie Packs →
                   </a>
                 </div>
@@ -564,7 +601,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               Order starting from 1 serie pack or mix 25+ pieces for our best wholesale rate.
             </p>
           </div>
-          <a href="index.html" class="btn btn-gold" style="padding:10px 20px; font-size:0.84rem;" data-blog-i18n="viewFullCatalogBtn">
+          <a href="index.html" data-keep-lang class="btn btn-gold" style="padding:10px 20px; font-size:0.84rem;" data-blog-i18n="viewFullCatalogBtn">
             Explore Full Catalog →
           </a>
         </div>
@@ -575,7 +612,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </main>
 
   <!-- ========================================================================
-6. SLIDE-OVER WHOLESALE B2B CART DRAWER
+6. SHARED SLIDE-OVER WHOLESALE B2B CART DRAWER (SYNCED WITH CORE.JS)
        ======================================================================== -->
   <div class="cart-overlay" aria-hidden="true"></div>
   <aside class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-heading">
@@ -586,13 +623,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <line x1="3" y1="6" x2="21" y2="6"></line>
           <path d="M16 10a4 4 0 0 1-8 0"></path>
         </svg>
-        <span data-i18n="cartTitle">Wholesale Order Bag</span>
+        <span data-blog-i18n="cartTitle">Wholesale Order Bag</span>
       </h2>
       <button type="button" class="cart-close-btn" aria-label="Close Wholesale Bag">✕</button>
     </div>
 
     <div class="b2b-tier-banner">
-      <div data-tier-message>Add 25 more pcs to unlock Best Wholesale Bulk Priority (25+ pcs)!</div>
+      <div data-tier-message>Add 25 more pcs to unlock Best Wholesale Bulk Rate (25+ pcs)!</div>
       <div class="tier-progress-track">
         <div class="tier-progress-fill" style="width: 0%;"></div>
       </div>
@@ -600,41 +637,42 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     <div class="cart-items-list"></div>
 
-    <div class="cart-footer">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:4px;">
+    <div class="cart-footer" id="blog-cart-footer">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:6px;">
         <input
           type="text"
           id="cart-buyer-name"
-          data-i18n-placeholder="buyerNamePlaceholder"
+          data-blog-i18n-placeholder="buyerNamePh"
           placeholder="Your Name / Boutique Name"
           style="padding:8px 10px; border:1px solid var(--border-color); border-radius:6px; background:#fff; font-size:0.78rem;"
         />
         <input
           type="text"
           id="cart-buyer-country"
-          data-i18n-placeholder="buyerCountryPlaceholder"
+          data-blog-i18n-placeholder="buyerCountryPh"
           placeholder="City & Country (e.g. Milan, IT)"
           style="padding:8px 10px; border:1px solid var(--border-color); border-radius:6px; background:#fff; font-size:0.78rem;"
         />
       </div>
-      <input
-        type="tel"
-        id="cart-buyer-phone"
-        data-i18n-placeholder="buyerPhonePlaceholder"
-        placeholder="WhatsApp Number (with country code)"
-        style="padding:8px 10px; border:1px solid var(--border-color); border-radius:6px; background:#fff; font-size:0.78rem; margin-bottom:6px;"
-      />
 
       <div class="cart-summary-row">
-        <span data-i18n="totalPacks">Total Serie Packs</span>
+        <span data-blog-i18n="totalPacks">Total Serie Packs</span>
         <strong data-cart-total-packs>0</strong>
       </div>
       <div class="cart-summary-row">
-        <span data-i18n="totalPieces">Total Pieces (Units)</span>
+        <span data-blog-i18n="totalPieces">Total Pieces (Units)</span>
         <strong data-cart-total-pieces>0 pcs</strong>
       </div>
+      <div class="cart-summary-row">
+        <span data-blog-i18n="baseSubtotal">Base Wholesale Subtotal</span>
+        <strong data-cart-base-subtotal>$0.00</strong>
+      </div>
+      <div class="cart-summary-row" id="blog-cart-fee-row" style="display:none; color:#b45309;">
+        <span data-blog-i18n="smallOrderDiff">Small-Order Tier Adjustment</span>
+        <strong data-cart-small-fee>+$0.00</strong>
+      </div>
       <div class="cart-summary-row total">
-        <span data-i18n="estimatedSubtotal">Estimated Wholesale Total</span>
+        <span data-blog-i18n="finalTotal">Total Products Amount</span>
         <span data-cart-subtotal style="color: var(--gold-dark);">$0.00</span>
       </div>
 
@@ -642,7 +680,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
         </svg>
-        <span data-i18n="sendOrderWhatsApp">Send Order on WhatsApp</span>
+        <span data-blog-i18n="sendOrderWhatsApp">Send Order on WhatsApp (Instant Link)</span>
       </button>
     </div>
   </aside>
@@ -661,21 +699,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <strong id="lightbox-title" style="display:block; font-size:0.95rem;">Premium Turkish Garment</strong>
           <span id="lightbox-meta" style="font-size:0.78rem; color:#cbd5e1;">SKU: PRD-TR</span>
         </div>
-        <button type="button" id="lightbox-wa-btn" class="btn btn-whatsapp" style="padding:8px 14px; font-size:0.8rem;">
+        <a
+          href="https://wa.me/905459099395"
+          target="_blank"
+          rel="noopener"
+          id="lightbox-wa-btn"
+          data-wa-direct="blog_lightbox"
+          class="btn btn-whatsapp"
+          style="padding:8px 14px; font-size:0.8rem;"
+        >
           WhatsApp
-        </button>
+        </a>
       </div>
     </div>
   </div>
 
   <!-- ========================================================================
-8. LUXURY B2B FOOTER
+8. LUXURY B2B FOOTER (WITH ALL 5 DYNAMIC SOCIAL CHANNELS)
        ======================================================================== -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div>
-          <a href="index.html" class="brand-logo" style="margin-bottom: 14px;">
+          <a href="index.html" data-keep-lang class="brand-logo" style="margin-bottom: 14px;">
             <span class="brand-logo-main" style="color: #ffffff;">
               PARADISE <span class="brand-logo-dot"></span>
             </span>
@@ -687,7 +733,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div style="font-size: 0.84rem; color: #e2e8f0;">
             <div>📍 Laleli & Merter Wholesale Hub, Istanbul, Türkiye</div>
             <div style="margin-top:4px;">
-              📱 WhatsApp Desk: <a href="#whatsapp" id="footer-blog-wa-link" style="color: var(--gold-light); font-weight:700;" data-config-whatsapp-display>+90 545 909 93 95</a>
+              📱 WhatsApp Desk:
+              <a
+                href="https://wa.me/905459099395"
+                target="_blank"
+                rel="noopener"
+                id="footer-blog-wa-link"
+                data-wa-direct="blog_footer_link"
+                style="color: var(--gold-light); font-weight:700;"
+                data-config-whatsapp-display
+              >+90 545 909 93 95</a>
             </div>
           </div>
         </div>
@@ -706,30 +761,36 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div>
           <h3 class="footer-col-title">B2B Buyer Center</h3>
           <ul class="footer-links">
-            <li><a href="index.html">Full Wholesale Catalog</a></li>
-            <li><a href="reviews.html">Client Reviews, Packing & Quality</a></li>
-            <li><a href="blog.html">Wholesale Import & Customs Blog</a></li>
-            <li><a href="index.html#home-faq-block">MOQ (1 Pack / 25+ Pcs) FAQ</a></li>
+            <li><a href="index.html" data-keep-lang>Full Wholesale Catalog</a></li>
+            <li><a href="reviews.html" data-keep-lang>Client Reviews, Packing & Quality</a></li>
+            <li><a href="blog.html" data-keep-lang>Wholesale Import & Customs Blog</a></li>
+            <li><a href="index.html#home-b2b-geo-block">MOQ (1 Pack / 25+ Pcs) FAQ</a></li>
           </ul>
         </div>
 
         <div>
           <h3 class="footer-col-title">VIP Showroom Channels</h3>
           <p style="font-size: 0.84rem; color: #94a3b8; margin-bottom: 14px;">
-            Join our daily wholesale stock broadcasts on Telegram, Instagram & WhatsApp.
+            Join our daily wholesale stock broadcasts on Instagram, YouTube, Telegram, TikTok & our Android App.
           </p>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
-            <a href="https://www.instagram.com/paradisewholesaleclothing5401" data-config-instagram target="_blank" rel="noopener" class="btn btn-outline-light" style="padding:7px 14px; font-size:0.76rem;">Instagram</a>
-            <a href="https://t.me/paradisewholesaler" data-config-telegram target="_blank" rel="noopener" class="btn btn-outline-light" style="padding:7px 14px; font-size:0.76rem;">Telegram VIP</a>
-            <a href="https://tiktok.com/@paradisewholesaler" data-config-tiktok target="_blank" rel="noopener" class="btn btn-outline-light" style="padding:7px 14px; font-size:0.76rem;">TikTok</a>
+          <div id="footer-social-container" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+            <a href="https://www.instagram.com/paradisewholesaleclothing5401" target="_blank" rel="noopener" class="footer-social-pill">Instagram</a>
+            <a href="https://www.youtube.com/@paradisewholesaleclothing5401" target="_blank" rel="noopener" class="footer-social-pill">YouTube</a>
+            <a href="https://t.me/paradisewholesaler" target="_blank" rel="noopener" class="footer-social-pill">Telegram</a>
+            <a href="https://tiktok.com/@paradisewholesaler" target="_blank" rel="noopener" class="footer-social-pill">TikTok</a>
+            <a href="https://play.google.com/store/search?q=PARADISE+WHOLESALE+CLOTHING&c=apps" target="_blank" rel="noopener" class="footer-social-pill">Android App</a>
           </div>
-          <button
-            type="button"
+          <a
+            href="https://wa.me/905459099395?text=Hello%20Paradise%20Wholesale%20Istanbul!%20Please%20send%20me%20your%20latest%20VIP%20wholesale%20catalog."
+            target="_blank"
+            rel="noopener"
             id="footer-blog-wa-btn"
+            data-wa-direct="blog_footer_btn"
             class="btn btn-whatsapp"
-            style="width:100%; padding:11px 16px; font-size:0.84rem;">
+            style="width:100%; padding:11px 16px; font-size:0.84rem;"
+          >
             Chat with Istanbul Sales Desk
-          </button>
+          </a>
         </div>
       </div>
 
@@ -747,22 +808,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </footer>
 
   <!-- ========================================================================
-9. FLOATING PULSING WHATSAPP CTA
+9. FLOATING PULSING WHATSAPP CTA (DIRECT MOBILE-SAFE LINK)
        ======================================================================== -->
-  <button
-    type="button"
+  <a
+    href="https://wa.me/905459099395?text=Hello%20Paradise%20Wholesale%20Istanbul!%20I%20visited%20your%20B2B%20Blog%20and%20have%20a%20wholesale%20inquiry."
+    target="_blank"
+    rel="noopener"
     id="floating-blog-wa-btn"
+    data-wa-direct="blog_floating"
     class="whatsapp-float"
-    aria-label="Contact Paradise Wholesale Istanbul on WhatsApp">
+    aria-label="Contact Paradise Wholesale Istanbul on WhatsApp"
+  >
     <span class="whatsapp-online-dot"></span>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
     </svg>
-    <span data-i18n="floatingWhatsAppText">Wholesale Desk Online</span>
-  </button>
+    <span data-blog-i18n="floatingWhatsAppText">Wholesale Desk Online</span>
+  </a>
 
   <!-- ========================================================================
-10. CLEAN DYNAMIC BLOG ENGINE (SELF-CONTAINED & CRASH-FREE)
+10. CLEAN DYNAMIC BLOG ENGINE (SHARED CART + 5 SOCIALS + DIRECT WHATSAPP)
        ======================================================================== -->
   <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
@@ -770,12 +835,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       getFirestore,
       doc,
       getDoc,
+      setDoc,
       collection,
       getDocs,
       query,
       where,
       orderBy,
-      limit
+      limit,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -792,23 +859,77 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     const SITE_DOMAIN = "https://paradisewholesaler.com";
     const DEFAULT_WHATSAPP = "+905459099395";
+    const DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/paradisewholesaleclothing5401";
+    const DEFAULT_YOUTUBE_URL = "https://www.youtube.com/@paradisewholesaleclothing5401";
     const BLOG_INDEX_CACHE_KEY = "paradise_blog_index_cache_v2";
-    const CART_STORAGE_KEY = "paradise_wholesale_cart_v1";
+    const CART_STORAGE_KEY = "paradise_b2b_cart";
+
+    const OFFICIAL_SOCIAL_SVGS = {
+      instagram: `<svg viewBox="0 0 24 24" fill="none"><rect width="20" height="20" x="2" y="2" rx="5" stroke="#E1306C" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke="#F77737" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="#E1306C"/></svg>`,
+      telegram: `<svg viewBox="0 0 24 24" fill="#2AABEE"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.25-5.54 3.69-.52.36-1 .53-1.42.52-.47-.01-1.37-.26-2.03-.48-.82-.27-1.47-.42-1.42-.88.03-.24.37-.49 1.02-.74 3.99-1.74 6.65-2.89 7.99-3.45 3.8-1.58 4.59-1.86 5.1-1.87.11 0 .37.03.54.17.14.12.18.28.2.45-.01.06.01.24 0 .33z"/></svg>`,
+      tiktok: `<svg viewBox="0 0 24 24" fill="#ffffff"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`,
+      youtube: `<svg viewBox="0 0 24 24" fill="#FF0000"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`,
+      android: `<svg viewBox="0 0 24 24" fill="#3DDC84"><path d="M17.523 15.341a.96.96 0 0 1-.959-.959c0-.53.43-.96.959-.96s.96.43.96.96-.43.959-.96.959m-11.046 0a.96.96 0 0 1-.96-.959c0-.53.43-.96.96-.96s.959.43.959.96-.43.959-.959.959m11.4-6.022l1.996-3.458a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.11 8.95a11.96 11.96 0 0 0-10.22 0L4.847 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.996 3.458C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.123-9.442"/></svg>`
+    };
 
     const state = {
       lang: "en",
+      currency: "USD",
+      eurRate: 0.92,
+      activeOrderCode: "",
+      bestRateThreshold: 25,
       whatsappRaw: DEFAULT_WHATSAPP,
       whatsappDisplay: "+90 545 909 93 95",
+      publicConfig: {
+        instagramUrl: DEFAULT_INSTAGRAM_URL,
+        youtubeUrl: DEFAULT_YOUTUBE_URL,
+        telegramUrl: "https://t.me/paradisewholesaler",
+        tiktokUrl: "https://tiktok.com/@paradisewholesaler",
+        androidAppUrl: ""
+      },
       cart: []
     };
 
     function escapeHtml(str) {
       return String(str || "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """)
-        .replace(/'/g, "'");
+        .replace(/&/g, "&" + "amp;")
+        .replace(/</g, "&" + "lt;")
+        .replace(/>/g, "&" + "gt;")
+        .replace(/"/g, "&" + "quot;")
+        .replace(/'/g, "&" + "#039;");
+    }
+
+    function getBaseRootUrl() {
+      if (typeof window !== "undefined" && window.location.hostname.includes("github.io")) {
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        const repoPart = parts[0] && !parts[0].endsWith(".html") && !["en", "it", "es"].includes(parts[0]) ? `/${parts[0]}` : "";
+        return `${window.location.origin}${repoPart}/`;
+      }
+      return `${SITE_DOMAIN}/`;
+    }
+
+    function getCleanWaDigits() {
+      return String(state.whatsappRaw || DEFAULT_WHATSAPP).replace(/[^0-9]/g, "");
+    }
+
+    function buildWhatsAppHref(message = "") {
+      const digits = getCleanWaDigits();
+      if (!message) return `https://wa.me/${digits}`;
+      return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+    }
+
+    function fireDirectWhatsappClickEvent(source = "blog_page") {
+      try {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: "Direct_WhatsApp_Click",
+          event_category: "engagement",
+          page_location: source,
+          value: 1.0,
+          currency: state.currency === "EUR" ? "EUR" : "USD",
+          site_lang: state.lang || "en"
+        });
+      } catch (e) {}
     }
 
     function getLocalizedField(field, fallback = "") {
@@ -838,7 +959,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-current", isActive ? "true" : "false");
       });
+      syncLangPreservingLinks();
       window.dispatchEvent(new CustomEvent("paradise:languageChanged", { detail: { lang } }));
+    }
+
+    function syncLangPreservingLinks() {
+      const suffix = state.lang !== "en" ? `?lang=${state.lang}` : "";
+      document.querySelectorAll("a[data-keep-lang]").forEach((a) => {
+        const baseHref = (a.getAttribute("href") || "").split("?")[0];
+        if (baseHref) a.setAttribute("href", `${baseHref}${suffix}`);
+      });
     }
 
     // 3-Language UI & Luxury Empty State Dictionary
@@ -882,7 +1012,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         featuredHeading: "Featured Wholesale Serie Packs",
         featuredSubheading: "Order starting from 1 serie pack or mix 25+ pieces for our best wholesale rate.",
         viewFullCatalogBtn: "Explore Full Catalog →",
-        addPackBtn: "Add 1 Pack"
+        addPackBtn: "Add 1 Pack",
+        cartTitle: "Wholesale Order Bag",
+        buyerNamePh: "Your Name / Shop Name",
+        buyerCountryPh: "Country / City (e.g. Italy, Milan)",
+        totalPacks: "Total Serie Packs",
+        totalPieces: "Total Pieces (Units)",
+        baseSubtotal: "Base Wholesale Subtotal",
+        smallOrderDiff: "Small-Order Tier Adjustment",
+        finalTotal: "Total Products Amount",
+        sendOrderWhatsApp: "Send Order on WhatsApp (Instant Link)",
+        floatingWhatsAppText: "Wholesale Desk Online",
+        packsUnit: "Packs",
+        pcsUnit: "pcs",
+        emptyCartMsg: "Your wholesale order bag is currently empty.",
+        tierUnlockedMsg: "🎉 Best Wholesale Bulk Rate Unlocked! (0 small-order adjustment).",
+        tierAddMore: "Add {rem} more pcs to unlock Best Wholesale Bulk Rate (25+ pcs)!"
       },
       it: {
         navHome: "Home",
@@ -923,7 +1068,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         featuredHeading: "Pacchi Serie all'Ingrosso in Evidenza",
         featuredSubheading: "Ordina da 1 pacco serie o combina 25+ pezzi per la miglior tariffa ingrosso.",
         viewFullCatalogBtn: "Esplora Tutto il Catalogo →",
-        addPackBtn: "Aggiungi 1 Pacco"
+        addPackBtn: "Aggiungi 1 Pacco",
+        cartTitle: "Carrello Ordine Ingrosso",
+        buyerNamePh: "Tuo Nome / Negozio",
+        buyerCountryPh: "Paese / Città (es. Italia, Milano)",
+        totalPacks: "Totale Pacchi Serie",
+        totalPieces: "Totale Pezzi",
+        baseSubtotal: "Subtotale Base Ingrosso",
+        smallOrderDiff: "Supplemento Ordine Ridotto",
+        finalTotal: "Totale Prodotti",
+        sendOrderWhatsApp: "Invia Ordine su WhatsApp (Link Diretto)",
+        floatingWhatsAppText: "WhatsApp Diretto",
+        packsUnit: "Pacchi",
+        pcsUnit: "pz",
+        emptyCartMsg: "Il tuo carrello ingrosso è vuoto.",
+        tierUnlockedMsg: "🎉 Miglior Prezzo all'Ingrosso Sbloccato! (0 supplemento).",
+        tierAddMore: "Aggiungi altri {rem} pz per sbloccare il Miglior Prezzo Ingrosso!"
       },
       es: {
         navHome: "Inicio",
@@ -964,7 +1124,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         featuredHeading: "Paquetes Serie Mayoristas Destacados",
         featuredSubheading: "Pide desde 1 paquete serie o combina +25 unidades para obtener el mejor precio mayorista.",
         viewFullCatalogBtn: "Explorar Catálogo Completo →",
-        addPackBtn: "Añadir 1 Paquete"
+        addPackBtn: "Añadir 1 Paquete",
+        cartTitle: "Pedido Mayorista",
+        buyerNamePh: "Su Nombre / Tienda",
+        buyerCountryPh: "País / Ciudad (ej. España, Madrid)",
+        totalPacks: "Total Paquetes Serie",
+        totalPieces: "Total Unidades",
+        baseSubtotal: "Subtotal Base Mayorista",
+        smallOrderDiff: "Ajuste por Pedido Pequeño",
+        finalTotal: "Total Productos",
+        sendOrderWhatsApp: "Enviar Pedido por WhatsApp (Enlace Directo)",
+        floatingWhatsAppText: "WhatsApp Directo",
+        packsUnit: "Paquetes",
+        pcsUnit: "uds",
+        emptyCartMsg: "Su pedido mayorista está vacío.",
+        tierUnlockedMsg: "🎉 ¡Mejor Precio Mayorista Desbloqueado! (0 ajuste).",
+        tierAddMore: "¡Añada {rem} uds más para activar el Mejor Precio Mayorista!"
       }
     };
 
@@ -1033,6 +1208,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     let activeCategoryFilter = "all";
     let activeSearchQuery = "";
     let featuredProductsList = [...FEATURED_PACKS_FALLBACK];
+    let liveSyncTimer = null;
 
     function bt(key) {
       const lang = state.lang || "en";
@@ -1040,27 +1216,63 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       return dict[key] || BLOG_I18N.en[key] || key;
     }
 
-    function triggerBlogWhatsApp(customMessage = "") {
-      if (window.ParadiseApp && typeof window.ParadiseApp.openWhatsApp === "function") {
-        window.ParadiseApp.openWhatsApp(customMessage, "blog_page");
-        return;
+    function getCurrencySymbol() {
+      return state.currency === "EUR" ? "€" : "$";
+    }
+
+    function convertUsdToDisplay(usdVal) {
+      const num = Number(usdVal) || 0;
+      if (num <= 0) return 0;
+      if (state.currency !== "EUR") return Math.round(num * 100) / 100;
+      const rate = Number(state.eurRate) || 0.92;
+      return Math.round((num * rate + 1e-9) * 10) / 10;
+    }
+
+    function formatMoney(amount, forceDecimals = false) {
+      const num = Number(amount) || 0;
+      const sym = getCurrencySymbol();
+      const str = forceDecimals || !Number.isInteger(num) ? num.toFixed(2) : String(num);
+      return `${sym}${str}`;
+    }
+
+    function applyDynamicWhatsAppAndSocials() {
+      const pub = state.publicConfig;
+
+      document.querySelectorAll("[data-config-whatsapp-display]").forEach((el) => {
+        el.textContent = state.whatsappDisplay;
+      });
+
+      const topWa = document.getElementById("topbar-blog-wa");
+      if (topWa) topWa.href = buildWhatsAppHref("Hello Paradise Wholesale Istanbul! I visited your B2B Blog and would like wholesale catalog details.");
+
+      const footerWaLink = document.getElementById("footer-blog-wa-link");
+      if (footerWaLink) footerWaLink.href = buildWhatsAppHref("");
+
+      const footerWaBtn = document.getElementById("footer-blog-wa-btn");
+      if (footerWaBtn) footerWaBtn.href = buildWhatsAppHref("Hello Paradise Wholesale Istanbul! Please send me your latest VIP wholesale catalog.");
+
+      const floatWaBtn = document.getElementById("floating-blog-wa-btn");
+      if (floatWaBtn) floatWaBtn.href = buildWhatsAppHref("Hello Paradise Wholesale Istanbul! I visited your B2B Blog and have a wholesale inquiry.");
+
+      const socialBox = document.getElementById("footer-social-container");
+      if (socialBox) {
+        const igUrl =
+          pub.instagramUrl && !pub.instagramUrl.endsWith("/paradisewholesaler")
+            ? pub.instagramUrl
+            : DEFAULT_INSTAGRAM_URL;
+        const ytUrl = pub.youtubeUrl || DEFAULT_YOUTUBE_URL;
+        const tgUrl = pub.telegramUrl || "https://t.me/paradisewholesaler";
+        const tkUrl = pub.tiktokUrl || "https://tiktok.com/@paradisewholesaler";
+        const appUrl = pub.androidAppUrl || "https://play.google.com/store/search?q=PARADISE+WHOLESALE+CLOTHING&c=apps";
+
+        socialBox.innerHTML = [
+          `<a href="${escapeHtml(igUrl)}" target="_blank" rel="noopener" class="footer-social-pill">${OFFICIAL_SOCIAL_SVGS.instagram}<span>Instagram</span></a>`,
+          `<a href="${escapeHtml(ytUrl)}" target="_blank" rel="noopener" class="footer-social-pill" style="border-color:rgba(255,0,0,0.4);">${OFFICIAL_SOCIAL_SVGS.youtube}<span>YouTube</span></a>`,
+          `<a href="${escapeHtml(tgUrl)}" target="_blank" rel="noopener" class="footer-social-pill">${OFFICIAL_SOCIAL_SVGS.telegram}<span>Telegram</span></a>`,
+          `<a href="${escapeHtml(tkUrl)}" target="_blank" rel="noopener" class="footer-social-pill">${OFFICIAL_SOCIAL_SVGS.tiktok}<span>TikTok</span></a>`,
+          `<a href="${escapeHtml(appUrl)}" target="_blank" rel="noopener" class="footer-social-pill" style="border-color:rgba(61,220,132,0.5);">${OFFICIAL_SOCIAL_SVGS.android}<span>Android App</span></a>`
+        ].join("");
       }
-      if (typeof window.gtag === "function") {
-        window.gtag("event", "whatsapp_direct_chat_click", {
-          event_category: "engagement",
-          page_location: "blog_page",
-          value: 1.0,
-          currency: "USD"
-        });
-      }
-      if (Array.isArray(window.dataLayer)) {
-        window.dataLayer.push({ event: "whatsapp_click", source: "blog_page" });
-      }
-      const digits = String(state.whatsappRaw || DEFAULT_WHATSAPP).replace(/[^0-9]/g, "");
-      const msg =
-        customMessage ||
-        "Hello Paradise Wholesale Istanbul! I visited your B2B Blog and would like wholesale catalog details.";
-      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
 
     async function loadPublicConfig() {
@@ -1068,20 +1280,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         const snap = await getDoc(doc(db, "settings", "public_config"));
         if (snap.exists()) {
           const data = snap.data();
+          state.publicConfig = { ...state.publicConfig, ...data };
           if (data.whatsappRaw) state.whatsappRaw = data.whatsappRaw;
           if (data.whatsappDisplay) state.whatsappDisplay = data.whatsappDisplay;
-          document.querySelectorAll("[data-config-whatsapp-display]").forEach((el) => {
-            el.textContent = state.whatsappDisplay;
-          });
-          if (data.instagramUrl) {
-            document.querySelectorAll("[data-config-instagram]").forEach((a) => (a.href = data.instagramUrl));
-          }
-          if (data.telegramUrl) {
-            document.querySelectorAll("[data-config-telegram]").forEach((a) => (a.href = data.telegramUrl));
-          }
-          if (data.tiktokUrl) {
-            document.querySelectorAll("[data-config-tiktok]").forEach((a) => (a.href = data.tiktokUrl));
-          }
+          if (data.bestRateThreshold) state.bestRateThreshold = Math.max(1, parseInt(data.bestRateThreshold, 10) || 25);
+          applyDynamicWhatsAppAndSocials();
+          renderCartUI();
         }
       } catch (e) {}
     }
@@ -1130,7 +1334,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     async function fetchSingleArticle(slugOrId) {
       const fromIndex = allArticlesIndex.find(
-        (a) => a.slug === slugOrId || a.id === slugOrId
+        (a) => a.slug === slugOrId || a.id === slugOrId || a.slugs?.en === slugOrId || a.slugs?.it === slugOrId || a.slugs?.es === slugOrId
       );
       if (fromIndex && (fromIndex.content || fromIndex.body)) {
         return fromIndex;
@@ -1196,7 +1400,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return true;
       });
 
+      const langParam = state.lang !== "en" ? `&lang=${state.lang}` : "";
+      const catalogHref = state.lang !== "en" ? `index.html?lang=${state.lang}` : "index.html";
+
       if (filtered.length === 0) {
+        const emptyWaHref = buildWhatsAppHref(
+          "Hello Paradise Wholesale Istanbul! I visited your B2B Blog and would like to receive your wholesale buying guide and VIP catalog."
+        );
         container.innerHTML = `
           <div class="blog-empty-state">
             <div class="blog-empty-icon">✦</div>
@@ -1207,20 +1417,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               ${escapeHtml(bt("emptyDesc"))}
             </p>
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px;">
-              <a href="index.html" class="btn btn-gold">
+              <a href="${escapeHtml(catalogHref)}" class="btn btn-gold">
                 ${escapeHtml(bt("emptyCatalogBtn"))} →
               </a>
-              <button type="button" class="btn btn-whatsapp" id="empty-state-wa-btn">
+              <a href="${escapeHtml(emptyWaHref)}" target="_blank" rel="noopener" class="btn btn-whatsapp" id="empty-state-wa-btn" data-wa-direct="blog_empty_state">
                 ${escapeHtml(bt("emptyWhatsAppBtn"))}
-              </button>
+              </a>
             </div>
           </div>
         `;
-        document.getElementById("empty-state-wa-btn")?.addEventListener("click", () => {
-          triggerBlogWhatsApp(
-            "Hello Paradise Wholesale Istanbul! I visited your B2B Blog and would like to receive your wholesale buying guide and VIP catalog."
-          );
-        });
         return;
       }
 
@@ -1228,7 +1433,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div class="blog-grid">
           ${filtered
             .map((art) => {
-              const slugOrId = encodeURIComponent(art.slug || art.id);
+              const slugOrId = encodeURIComponent(art.slugs?.[state.lang] || art.slug || art.id);
               const title = getLocalizedField(art.title, "Wholesale Guide");
               const excerpt = getLocalizedField(art.excerpt, "");
               const cat = escapeHtml(String(art.category || "B2B GUIDE").toUpperCase());
@@ -1239,16 +1444,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               );
               return `
                 <article class="blog-card">
-                  <a href="blog.html?slug=${slugOrId}" class="blog-media">
+                  <a href="blog.html?slug=${slugOrId}${langParam}" class="blog-media">
                     <img src="${img}" alt="${escapeHtml(title)}" loading="lazy" width="800" height="500" />
                   </a>
                   <div class="blog-content">
                     <span class="blog-tag">${cat}</span>
                     <h2 class="blog-title">
-                      <a href="blog.html?slug=${slugOrId}">${escapeHtml(title)}</a>
+                      <a href="blog.html?slug=${slugOrId}${langParam}">${escapeHtml(title)}</a>
                     </h2>
                     <p class="blog-excerpt">${escapeHtml(excerpt)}</p>
-                    <a href="blog.html?slug=${slugOrId}" style="margin-top:auto; font-size:0.84rem; font-weight:800; color:var(--gold-dark);">
+                    <a href="blog.html?slug=${slugOrId}${langParam}" style="margin-top:auto; font-size:0.84rem; font-weight:800; color:var(--gold-dark);">
                       ${escapeHtml(bt("readArticleBtn"))}
                     </a>
                   </div>
@@ -1360,11 +1565,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       const ctaWaBtn = document.getElementById("article-cta-wa-btn");
       if (ctaWaBtn) {
-        ctaWaBtn.onclick = () => {
-          triggerBlogWhatsApp(
-            `Hello Paradise Wholesale Istanbul! I just read your article "${title}" and want to inquire about wholesale serie packs and 25+ pcs bulk pricing.`
-          );
-        };
+        ctaWaBtn.href = buildWhatsAppHref(
+          `Hello Paradise Wholesale Istanbul! I just read your article "${title}" and want to inquire about wholesale serie packs and 25+ pcs bulk pricing.`
+        );
       }
 
       updateSEOAndSchemaForArticle(article, title, normalizedFaqs);
@@ -1498,14 +1701,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     /* ------------------------------------------------------------------------
-       E. FEATURED WHOLESALE PACKS (100% BRAND-SAFE publicTitle) & SIMPLE CART
+       E. FEATURED WHOLESALE PACKS & SHARED STEPPED CART (SYNCED WITH CORE.JS)
        ------------------------------------------------------------------------ */
     function renderProductCard(prod) {
       const title = getLocalizedField(prod.publicTitle || prod.title, "Wholesale Serie Pack");
-      const price = Number(prod.unitPrice || prod.price || 0).toFixed(2);
-      const pcs = Number(prod.pcsPerPack || prod.packQty || 5);
+      const displayUnit = convertUsdToDisplay(Number(prod.unitPrice || prod.price || 0));
+      const pcs = Math.max(1, parseInt(prod.pcsPerPack || prod.packQty, 10) || 6);
       const sizes = prod.sizeRange || prod.sizes || "S - XXL";
       const img =
+        prod.thumbUrl ||
         prod.imageUrl ||
         (Array.isArray(prod.images) && prod.images[0]) ||
         "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80";
@@ -1518,8 +1722,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           </div>
           <div class="blog-prod-body">
             <div style="display:flex; justify-content:space-between; align-items:baseline; gap:6px;">
-              <strong style="font-size:1.05rem; color:var(--emerald-dark, #059669);">$${price} <small style="font-size:0.7rem; color:#64748b;">/ pc</small></strong>
-              <span style="font-size:0.7rem; font-weight:700; background:#f1f5f9; padding:2px 6px; border-radius:6px;">${pcs} pcs</span>
+              <strong style="font-size:1.05rem; color:var(--emerald-dark, #059669);">${formatMoney(displayUnit, false)} <small style="font-size:0.7rem; color:#64748b;">/ pc</small></strong>
+              <span style="font-size:0.7rem; font-weight:700; background:#f1f5f9; padding:2px 6px; border-radius:6px;">${pcs} ${bt("pcsUnit")}</span>
             </div>
             <h3 style="font-size:0.84rem; font-weight:700; color:#0f172a; line-height:1.35; margin:0;">${escapeHtml(title)}</h3>
             <span style="font-size:0.72rem; color:#64748b;">📏 ${escapeHtml(sizes)} • ${escapeHtml(sku)}</span>
@@ -1559,30 +1763,132 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       } catch (e) {
         state.cart = [];
       }
+
+      try {
+        const cachedRate = Number(localStorage.getItem("paradise_eur_rate_cached"));
+        if (cachedRate > 0.5 && cachedRate < 1.8) state.eurRate = cachedRate;
+
+        const manualCur = localStorage.getItem("paradise_currency_manual");
+        if (manualCur === "EUR" || manualCur === "USD") {
+          state.currency = manualCur;
+        } else {
+          const regionCache = JSON.parse(localStorage.getItem("paradise_region_cache") || "null");
+          state.currency = regionCache && regionCache.isEurope ? "EUR" : "USD";
+        }
+
+        const savedOrder = (localStorage.getItem("paradise_active_order_code") || "").trim().toUpperCase();
+        state.activeOrderCode = /^ORD-\d+$/i.test(savedOrder) ? savedOrder : "";
+      } catch (e) {}
+
       renderCartUI();
+    }
+
+    function calculateSteppedCartTotals() {
+      const threshold = Math.max(1, parseInt(state.bestRateThreshold, 10) || 25);
+      let totalPacks = 0;
+      let totalPieces = 0;
+      let baseSubtotal = 0;
+
+      state.cart.forEach((item) => {
+        const packs = Math.max(1, parseInt(item.packs, 10) || 1);
+        const pcsPerPack = Math.max(1, parseInt(item.pcsPerPack, 10) || 6);
+        const displayUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
+        const itemPieces = packs * pcsPerPack;
+        totalPacks += packs;
+        totalPieces += itemPieces;
+        baseSubtotal += itemPieces * displayUnit;
+      });
+
+      let surchargeUsdPerPc = 0;
+      if (totalPieces > 0 && totalPieces < threshold) {
+        const ratio = totalPieces / threshold;
+        if (ratio >= 0.8) surchargeUsdPerPc = 1;
+        else if (ratio >= 0.6) surchargeUsdPerPc = 2;
+        else if (ratio >= 0.4) surchargeUsdPerPc = 3;
+        else surchargeUsdPerPc = 5;
+      }
+
+      const surchargePerPc = surchargeUsdPerPc > 0 ? convertUsdToDisplay(surchargeUsdPerPc) : 0;
+      const smallOrderFee = Math.round(totalPieces * surchargePerPc * 100) / 100;
+      baseSubtotal = Math.round(baseSubtotal * 100) / 100;
+      const finalTotal = Math.round((baseSubtotal + smallOrderFee) * 100) / 100;
+      const remainingForBestRate = Math.max(0, threshold - totalPieces);
+
+      return {
+        threshold,
+        totalPacks,
+        totalPieces,
+        baseSubtotal,
+        surchargePerPc,
+        smallOrderFee,
+        finalTotal,
+        remainingForBestRate
+      };
+    }
+
+    function scheduleLiveOrderSync() {
+      if (!state.activeOrderCode || state.cart.length === 0) return;
+      clearTimeout(liveSyncTimer);
+      liveSyncTimer = setTimeout(() => {
+        liveSyncTimer = null;
+        const stats = calculateSteppedCartTotals();
+        const buyerName = (document.getElementById("cart-buyer-name")?.value || "").trim() || "Wholesale Buyer";
+        const buyerCountry = (document.getElementById("cart-buyer-country")?.value || "").trim() || "International";
+
+        setDoc(
+          doc(db, "orders", state.activeOrderCode),
+          {
+            orderCode: state.activeOrderCode,
+            buyerName,
+            buyerCountry,
+            currency: state.currency,
+            currencySymbol: getCurrencySymbol(),
+            eurRate: state.eurRate,
+            totalPacks: stats.totalPacks,
+            totalPieces: stats.totalPieces,
+            baseSubtotal: stats.baseSubtotal,
+            smallOrderFee: stats.smallOrderFee,
+            totalAmount: stats.finalTotal,
+            items: state.cart,
+            updatedAtIso: new Date().toISOString()
+          },
+          { merge: true }
+        ).catch(() => {});
+      }, 350);
     }
 
     function saveCartToStorage() {
       try {
         localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
       } catch (e) {}
+
+      if (state.cart.length === 0) {
+        state.activeOrderCode = "";
+        try { localStorage.removeItem("paradise_active_order_code"); } catch (e) {}
+      } else {
+        scheduleLiveOrderSync();
+      }
       renderCartUI();
     }
 
     function addPackToCart(sku) {
-      const prod = featuredProductsList.find((p) => (p.sku || p.id) === sku);
+      const prod = featuredProductsList.find((p) => String(p.sku || p.id).toUpperCase() === String(sku).toUpperCase());
       if (!prod) return;
-      const existing = state.cart.find((item) => item.sku === sku);
+      const prodSku = prod.sku || prod.id;
+      const existing = state.cart.find((item) => String(item.sku || "").toUpperCase() === String(prodSku).toUpperCase());
       if (existing) {
-        existing.packs = (existing.packs || 1) + 1;
+        existing.packs = (Number(existing.packs) || 1) + 1;
       } else {
         state.cart.push({
-          sku,
+          sku: prodSku,
           title: getLocalizedField(prod.publicTitle || prod.title, "Wholesale Serie Pack"),
+          department: prod.department || "",
+          subcategory: prod.subcategory || "",
           unitPrice: Number(prod.unitPrice || prod.price || 0),
-          pcsPerPack: Number(prod.pcsPerPack || prod.packQty || 5),
-          packs: 1,
-          imageUrl: prod.imageUrl || (Array.isArray(prod.images) && prod.images[0]) || ""
+          pcsPerPack: Math.max(1, parseInt(prod.pcsPerPack || prod.packQty, 10) || 6),
+          sizeRange: prod.sizeRange || prod.sizes || "S-XXL",
+          thumbUrl: prod.thumbUrl || prod.imageUrl || (Array.isArray(prod.images) && prod.images[0]) || "",
+          packs: 1
         });
       }
       saveCartToStorage();
@@ -1590,55 +1896,217 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function renderCartUI() {
-      let totalPacks = 0;
-      let totalPieces = 0;
-      let subtotal = 0;
-      state.cart.forEach((item) => {
-        const p = Number(item.packs || 1);
-        const pcs = Number(item.pcsPerPack || 5);
-        totalPacks += p;
-        totalPieces += p * pcs;
-        subtotal += p * pcs * Number(item.unitPrice || 0);
-      });
+      const stats = calculateSteppedCartTotals();
 
-      document.querySelectorAll("[data-cart-count]").forEach((el) => (el.textContent = String(totalPieces)));
-      document.querySelectorAll("[data-cart-total-packs]").forEach((el) => (el.textContent = String(totalPacks)));
-      document.querySelectorAll("[data-cart-total-pieces]").forEach((el) => (el.textContent = `${totalPieces} pcs`));
-      document.querySelectorAll("[data-cart-subtotal]").forEach((el) => (el.textContent = `$${subtotal.toFixed(2)}`));
+      document.querySelectorAll("[data-cart-count]").forEach((el) => (el.textContent = String(stats.totalPieces)));
+      document.querySelectorAll("[data-cart-total-packs]").forEach((el) => (el.textContent = String(stats.totalPacks)));
+      document.querySelectorAll("[data-cart-total-pieces]").forEach((el) => (el.textContent = `${stats.totalPieces} ${bt("pcsUnit")}`));
+      document.querySelectorAll("[data-cart-base-subtotal]").forEach((el) => (el.textContent = formatMoney(stats.baseSubtotal, true)));
+      document.querySelectorAll("[data-cart-small-fee]").forEach((el) => (el.textContent = `+${formatMoney(stats.smallOrderFee, true)} (+${formatMoney(stats.surchargePerPc, false)}/${bt("pcsUnit")})`));
+      document.querySelectorAll("[data-cart-subtotal]").forEach((el) => (el.textContent = formatMoney(stats.finalTotal, true)));
+
+      const feeRow = document.getElementById("blog-cart-fee-row");
+      if (feeRow) feeRow.style.display = stats.smallOrderFee > 0 ? "flex" : "none";
 
       const fill = document.querySelector(".tier-progress-fill");
       const msg = document.querySelector("[data-tier-message]");
-      if (fill) fill.style.width = `${Math.min(100, (totalPieces / 25) * 100)}%`;
+      if (fill) fill.style.width = `${Math.min(100, (stats.totalPieces / stats.threshold) * 100)}%`;
       if (msg) {
         msg.textContent =
-          totalPieces >= 25
-            ? "✅ VIP Best Wholesale Bulk Rate Unlocked (25+ pcs)!"
-            : `Add ${25 - totalPieces} more pcs to unlock Best Wholesale Bulk Priority (25+ pcs)!`;
+          stats.remainingForBestRate === 0 && stats.totalPieces > 0
+            ? bt("tierUnlockedMsg")
+            : bt("tierAddMore").replace("{rem}", String(stats.remainingForBestRate || stats.threshold));
       }
 
       const listEl = document.querySelector(".cart-items-list");
+      const footerEl = document.getElementById("blog-cart-footer");
+      if (footerEl) footerEl.style.display = state.cart.length === 0 ? "none" : "";
+
       if (!listEl) return;
       if (state.cart.length === 0) {
-        listEl.innerHTML = `<p style="padding:24px 12px; text-align:center; color:#64748b; font-size:0.86rem;">Your wholesale order bag is empty.</p>`;
+        const catalogHref = state.lang !== "en" ? `index.html?lang=${state.lang}` : "index.html";
+        listEl.innerHTML = `
+          <div style="padding:36px 14px; text-align:center; color:#64748b; display:flex; flex-direction:column; align-items:center; gap:14px;">
+            <div style="font-size:2.2rem;">🛒</div>
+            <p style="font-size:0.86rem; font-weight:600; color:#0f172a;">${escapeHtml(bt("emptyCartMsg"))}</p>
+            <a href="${escapeHtml(catalogHref)}" class="btn btn-gold" style="padding:10px 18px; font-size:0.82rem;">${escapeHtml(bt("emptyCatalogBtn"))} →</a>
+          </div>
+        `;
         return;
       }
+
       listEl.innerHTML = state.cart
-        .map(
-          (item, idx) => `
+        .map((item, idx) => {
+          const packs = Math.max(1, parseInt(item.packs, 10) || 1);
+          const pcs = Math.max(1, parseInt(item.pcsPerPack, 10) || 6);
+          const itemPcs = packs * pcs;
+          const displayUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
+          const effectiveUnit = Math.round((displayUnit + stats.surchargePerPc) * 100) / 100;
+          const itemTotal = itemPcs * effectiveUnit;
+          const thumb = item.thumbUrl || item.imageUrl || "";
+
+          return `
             <div style="display:flex; gap:10px; align-items:center; padding:10px; border:1px solid var(--border-color); border-radius:10px; background:#fff;">
-              <img src="${escapeHtml(item.imageUrl)}" alt="" style="width:52px; height:64px; object-fit:cover; border-radius:6px;" />
+              <img src="${escapeHtml(thumb)}" alt="${escapeHtml(item.sku)}" style="width:52px; height:64px; object-fit:cover; border-radius:6px; background:#f1f5f9;" />
               <div style="flex:1; min-width:0;">
-                <div style="font-size:0.8rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
-                <div style="font-size:0.74rem; color:#64748b;">${item.packs} pack × ${item.pcsPerPack} pcs • $${Number(item.unitPrice).toFixed(2)}/pc</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <strong style="font-size:0.82rem; color:#0f172a;">${escapeHtml(item.sku)}</strong>
+                  <strong style="font-size:0.84rem; color:#059669;">${formatMoney(itemTotal, false)}</strong>
+                </div>
+                <div style="font-size:0.73rem; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${formatMoney(effectiveUnit, false)}/${bt("pcsUnit")} • ${pcs} ${bt("pcsUnit")}/pack
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+                  <div style="display:inline-flex; align-items:center; gap:6px; border:1px solid #cbd5e1; border-radius:6px; padding:2px 6px;">
+                    <button type="button" data-cart-qty="${idx}:-1" style="border:none; background:none; font-weight:900; cursor:pointer; padding:0 4px;">−</button>
+                    <span style="font-size:0.74rem; font-weight:800;">${packs} ${bt("packsUnit")} (${itemPcs} ${bt("pcsUnit")})</span>
+                    <button type="button" data-cart-qty="${idx}:1" style="border:none; background:none; font-weight:900; cursor:pointer; padding:0 4px;">+</button>
+                  </div>
+                  <button type="button" data-remove-cart-idx="${idx}" style="border:none; background:#fee2e2; color:#b91c1c; width:26px; height:26px; border-radius:6px; cursor:pointer; font-weight:800;">✕</button>
+                </div>
               </div>
-              <button type="button" data-remove-cart-idx="${idx}" style="border:none; background:#fee2e2; color:#b91c1c; width:28px; height:28px; border-radius:6px; cursor:pointer; font-weight:800;">✕</button>
             </div>
-          `
-        )
+          `;
+        })
         .join("");
     }
 
+    async function submitSharedCartToWhatsApp() {
+      if (state.cart.length === 0) return;
+
+      const submitBtn = document.querySelector("[data-submit-whatsapp-order]");
+      if (submitBtn) submitBtn.disabled = true;
+
+      const stats = calculateSteppedCartTotals();
+      const buyerName = (document.getElementById("cart-buyer-name")?.value || "").trim() || "Wholesale Buyer";
+      const buyerCountry = (document.getElementById("cart-buyer-country")?.value || "").trim() || "International";
+
+      if (!state.activeOrderCode || !/^ORD-\d+$/i.test(state.activeOrderCode)) {
+        state.activeOrderCode = `ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+        try { localStorage.setItem("paradise_active_order_code", state.activeOrderCode); } catch (e) {}
+      }
+
+      const orderCode = state.activeOrderCode;
+      const orderRef = doc(db, "orders", orderCode);
+      const nowIso = new Date().toISOString();
+      const trackingBridge = window.ParadiseAdsTracking && typeof window.ParadiseAdsTracking === "object" ? window.ParadiseAdsTracking : null;
+
+      let existingData = null;
+      try {
+        const existingSnap = await Promise.race([
+          getDoc(orderRef),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+        ]);
+        if (existingSnap && existingSnap.exists()) existingData = existingSnap.data() || {};
+      } catch (e) {}
+
+      const orderPayload = {
+        orderCode,
+        buyerName,
+        buyerCountry,
+        buyerPhone: "",
+        currency: state.currency,
+        currencySymbol: getCurrencySymbol(),
+        eurRate: state.eurRate,
+        totalPacks: stats.totalPacks,
+        totalPieces: stats.totalPieces,
+        baseSubtotal: stats.baseSubtotal,
+        smallOrderFee: stats.smallOrderFee,
+        totalAmount: stats.finalTotal,
+        status: "pending_whatsapp",
+        items: state.cart,
+        updatedAtIso: nowIso
+      };
+
+      if (!existingData) {
+        orderPayload.order_id = orderCode;
+        orderPayload.initial_created_at =
+          trackingBridge && typeof trackingBridge.formatIstanbulTime === "function"
+            ? trackingBridge.formatIstanbulTime(new Date())
+            : nowIso;
+        orderPayload.createdAt = serverTimestamp();
+
+        if (trackingBridge && typeof trackingBridge.getCompactAttribution === "function") {
+          const attr = trackingBridge.getCompactAttribution();
+          if (attr && Object.keys(attr).length > 0) orderPayload.attribution = attr;
+        }
+        if (trackingBridge && typeof trackingBridge.getConsentState === "function") {
+          const cs = trackingBridge.getConsentState();
+          if (cs && typeof cs === "object") orderPayload.consent = cs;
+        }
+      } else if (!existingData.order_id) {
+        orderPayload.order_id = orderCode;
+      }
+
+      let savedSuccessfully = false;
+      try {
+        const status = await Promise.race([
+          setDoc(orderRef, orderPayload, { merge: true }).then(() => "saved"),
+          new Promise((resolve) => setTimeout(() => resolve("timeout"), 4000))
+        ]);
+        savedSuccessfully = status === "saved";
+      } catch (e) {}
+
+      if (savedSuccessfully) {
+        try {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: "Wholesale_Cart_Submit",
+            transaction_id: orderCode,
+            order_id: orderCode,
+            value: Number(stats.finalTotal) || 0,
+            currency: state.currency || "USD",
+            items_count: state.cart.length,
+            total_packs: stats.totalPacks,
+            total_pieces: stats.totalPieces,
+            site_lang: state.lang || "en"
+          });
+        } catch (e) {}
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+
+      if (submitBtn) submitBtn.disabled = false;
+
+      const cartUrl = new URL(getBaseRootUrl());
+      cartUrl.searchParams.set("order", orderCode);
+      if (state.lang && state.lang !== "en") cartUrl.searchParams.set("lang", state.lang);
+
+      const waTemplates = {
+        en: [
+          `🛍️ *WHOLESALE ORDER (${orderCode})*`,
+          `👤 *Customer:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Tap link below to view & edit my visual order cart (photos, quantities & total):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Please calculate the shipping / air cargo cost to *${buyerCountry}* and send me the final total invoice.`
+        ],
+        it: [
+          `🛍️ *ORDINE INGROSSO (${orderCode})*`,
+          `👤 *Cliente:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Tocca il link qui sotto per vedere e modificare il mio carrello visivo (foto, quantità e totale):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Per favore calcolate il costo di spedizione / cargo per *${buyerCountry}* e inviatemi la fattura finale.`
+        ],
+        es: [
+          `🛍️ *PEDIDO MAYORISTA (${orderCode})*`,
+          `👤 *Cliente:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Toque el enlace de abajo para ver y editar mi carrito visual (fotos, cantidades y total):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Por favor calcule el costo de envío / carga aérea a *${buyerCountry}* y envíeme la factura total final.`
+        ]
+      };
+
+      const msgLines = waTemplates[state.lang] || waTemplates.en;
+      window.location.href = buildWhatsAppHref(msgLines.join("\n"));
+    }
+
     function openCartDrawer() {
+      loadCartFromStorage();
       document.querySelector(".cart-overlay")?.classList.add("open", "active");
       document.querySelector(".cart-drawer")?.classList.add("open", "active");
     }
@@ -1649,17 +2117,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function openLightbox(sku) {
-      const prod = featuredProductsList.find((p) => (p.sku || p.id) === sku);
+      const prod = featuredProductsList.find((p) => String(p.sku || p.id).toUpperCase() === String(sku).toUpperCase());
       if (!prod) return;
       const title = getLocalizedField(prod.publicTitle || prod.title, "Wholesale Garment");
-      const img = prod.imageUrl || (Array.isArray(prod.images) && prod.images[0]) || "";
+      const img = prod.imageUrl || prod.thumbUrl || (Array.isArray(prod.images) && prod.images[0]) || "";
+      const displayUnit = convertUsdToDisplay(Number(prod.unitPrice || prod.price || 0));
       const imgEl = document.getElementById("lightbox-main-img");
       if (imgEl && img) imgEl.src = img;
       document.getElementById("lightbox-title").textContent = title;
-      document.getElementById("lightbox-meta").textContent = `SKU: ${sku} • $${Number(prod.unitPrice || 0).toFixed(2)} / pc`;
-      document.getElementById("lightbox-wa-btn").onclick = () => {
-        triggerBlogWhatsApp(`Hello Paradise Wholesale Istanbul! I would like wholesale details for SKU: ${sku} (${title}).`);
-      };
+      document.getElementById("lightbox-meta").textContent = `SKU: ${sku} • ${formatMoney(displayUnit, false)} / pc`;
+      const waBtn = document.getElementById("lightbox-wa-btn");
+      if (waBtn) {
+        waBtn.href = buildWhatsAppHref(`Hello Paradise Wholesale Istanbul! I would like wholesale details for SKU: ${sku} (${title}).`);
+      }
       document.querySelector(".lightbox-overlay")?.classList.add("open", "active");
     }
 
@@ -1690,48 +2160,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       });
     }
 
-    async function routeBlogView() {
-      const params = new URLSearchParams(window.location.search);
-      const urlLang = (params.get("lang") || "").toLowerCase();
-      const savedLang = (localStorage.getItem("paradise_lang") || "en").toLowerCase();
-      const initialLang = ["en", "it", "es"].includes(urlLang)
-        ? urlLang
-        : ["en", "it", "es"].includes(savedLang)
-        ? savedLang
-        : "en";
-
-      state.lang = initialLang;
-      document.documentElement.lang = initialLang;
-      document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
-        const isActive = btn.getAttribute("data-lang-switch") === initialLang;
-        btn.classList.toggle("active", isActive);
-        btn.setAttribute("aria-current", isActive ? "true" : "false");
-      });
-
-      const slugOrId = params.get("slug") || params.get("id") || window.location.hash.replace(/^#/, "");
-      await fetchBlogIndex();
-
-      if (slugOrId && slugOrId !== "whatsapp" && slugOrId !== "top") {
-        currentArticleData = await fetchSingleArticle(slugOrId);
-        renderSingleArticleView(currentArticleData);
-      } else {
-        currentArticleData = null;
-        document.getElementById("blog-article-view").style.display = "none";
-        document.getElementById("blog-list-view").style.display = "block";
-        renderBlogListView();
-        updateSEOAndSchemaForList();
-      }
-    }
-
-    async function initBlogPage() {
-      document.getElementById("current-year").textContent = new Date().getFullYear();
-
-      loadCartFromStorage();
-      await loadPublicConfig();
-      await routeBlogView();
-      applyBlogTranslations();
-      await loadFeaturedWholesalePacks();
-
+    function bindBlogInteractiveEvents() {
       window.addEventListener("scroll", updateReadingProgress, { passive: true });
 
       // Language Switcher Buttons
@@ -1762,7 +2191,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       const searchClear = document.querySelector(".search-clear-btn");
       searchInput?.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && searchInput.value.trim()) {
-          window.location.href = `search.html?q=${encodeURIComponent(searchInput.value.trim())}`;
+          window.location.href = `search.html?q=${encodeURIComponent(searchInput.value.trim())}&lang=${state.lang}`;
         }
       });
       searchClear?.addEventListener("click", () => {
@@ -1782,35 +2211,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
       });
 
-      // Cart Drawer Events
+      // Shared Cart Drawer Events
       document.querySelector("[data-open-cart]")?.addEventListener("click", openCartDrawer);
       document.querySelector(".cart-close-btn")?.addEventListener("click", closeCartDrawer);
       document.querySelector(".cart-overlay")?.addEventListener("click", closeCartDrawer);
+
       document.querySelector(".cart-items-list")?.addEventListener("click", (e) => {
-        const rm = e.target.closest("[data-remove-cart-idx]");
-        if (!rm) return;
-        const idx = parseInt(rm.getAttribute("data-remove-cart-idx"), 10);
-        if (!Number.isNaN(idx)) {
-          state.cart.splice(idx, 1);
+        const qtyBtn = e.target.closest("[data-cart-qty]");
+        if (qtyBtn) {
+          const [idxStr, deltaStr] = qtyBtn.getAttribute("data-cart-qty").split(":");
+          const idx = parseInt(idxStr, 10);
+          const delta = parseInt(deltaStr, 10);
+          if (!state.cart[idx]) return;
+          state.cart[idx].packs = (Number(state.cart[idx].packs) || 1) + delta;
+          if (state.cart[idx].packs <= 0) state.cart.splice(idx, 1);
           saveCartToStorage();
+          return;
+        }
+
+        const rm = e.target.closest("[data-remove-cart-idx]");
+        if (rm) {
+          const idx = parseInt(rm.getAttribute("data-remove-cart-idx"), 10);
+          if (!Number.isNaN(idx)) {
+            state.cart.splice(idx, 1);
+            saveCartToStorage();
+          }
         }
       });
-      document.querySelector("[data-submit-whatsapp-order]")?.addEventListener("click", () => {
-        const name = document.getElementById("cart-buyer-name")?.value.trim() || "";
-        const country = document.getElementById("cart-buyer-country")?.value.trim() || "";
-        const lines = state.cart.map(
-          (i) => `- ${i.sku}: ${i.packs} pack (${i.packs * i.pcsPerPack} pcs) @ $${Number(i.unitPrice).toFixed(2)}/pc`
-        );
-        const msg = [
-          "Hello Paradise Wholesale Istanbul! New Wholesale Order from Blog:",
-          name ? `Buyer: ${name}` : "",
-          country ? `Location: ${country}` : "",
-          lines.length ? lines.join("\n") : "Please send me your latest wholesale catalog."
-        ]
-          .filter(Boolean)
-          .join("\n");
-        triggerBlogWhatsApp(msg);
-      });
+
+      document.querySelector("[data-submit-whatsapp-order]")?.addEventListener("click", submitSharedCartToWhatsApp);
 
       // Lightbox Close
       document.querySelector(".lightbox-close")?.addEventListener("click", closeLightbox);
@@ -1818,25 +2247,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         if (e.target === e.currentTarget) closeLightbox();
       });
 
-      // WhatsApp Buttons
-      document.getElementById("floating-blog-wa-btn")?.addEventListener("click", () => {
-        triggerBlogWhatsApp("");
+      // GTM Direct WhatsApp Click Tracking (delegated so dynamic links are covered too)
+      document.addEventListener("click", (e) => {
+        const waEl = e.target.closest("[data-wa-direct]");
+        if (waEl) {
+          fireDirectWhatsappClickEvent(waEl.getAttribute("data-wa-direct") || "blog_page");
+        }
       });
-      document.getElementById("topbar-blog-wa")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        triggerBlogWhatsApp("");
+
+      // Cross-tab & Back/Forward Cart Sync
+      window.addEventListener("storage", (e) => {
+        if (["paradise_b2b_cart", "paradise_currency_manual", "paradise_eur_rate_cached", "paradise_active_order_code"].includes(e.key)) {
+          loadCartFromStorage();
+          renderFeaturedPacksGrid();
+        }
       });
-      document.getElementById("footer-blog-wa-link")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        triggerBlogWhatsApp("");
-      });
-      document.getElementById("footer-blog-wa-btn")?.addEventListener("click", () => {
-        triggerBlogWhatsApp("Hello Paradise Wholesale Istanbul! Please send me your latest VIP wholesale catalog.");
+      window.addEventListener("pageshow", () => {
+        loadCartFromStorage();
       });
 
       // Re-render on language switch
       window.addEventListener("paradise:languageChanged", () => {
         applyBlogTranslations();
+        renderCartUI();
         if (currentArticleData) {
           renderSingleArticleView(currentArticleData);
         } else {
@@ -1845,6 +2278,55 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
         renderFeaturedPacksGrid();
       });
+    }
+
+    async function routeBlogView() {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = (params.get("lang") || "").toLowerCase();
+      const savedLang = (localStorage.getItem("paradise_lang") || "en").toLowerCase();
+      const initialLang = ["en", "it", "es"].includes(urlLang)
+        ? urlLang
+        : ["en", "it", "es"].includes(savedLang)
+        ? savedLang
+        : "en";
+
+      state.lang = initialLang;
+      document.documentElement.lang = initialLang;
+      document.querySelectorAll("[data-lang-switch]").forEach((btn) => {
+        const isActive = btn.getAttribute("data-lang-switch") === initialLang;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-current", isActive ? "true" : "false");
+      });
+      syncLangPreservingLinks();
+
+      const slugOrId = params.get("slug") || params.get("id") || window.location.hash.replace(/^#/, "");
+      await fetchBlogIndex();
+
+      if (slugOrId && slugOrId !== "whatsapp" && slugOrId !== "top") {
+        currentArticleData = await fetchSingleArticle(slugOrId);
+        renderSingleArticleView(currentArticleData);
+      } else {
+        currentArticleData = null;
+        document.getElementById("blog-article-view").style.display = "none";
+        document.getElementById("blog-list-view").style.display = "block";
+        renderBlogListView();
+        updateSEOAndSchemaForList();
+      }
+    }
+
+    async function initBlogPage() {
+      document.getElementById("current-year").textContent = new Date().getFullYear();
+
+      // اتصال فوری همه دکمه‌ها و سبد خرید پیش از انتظار برای فایربیس
+      applyDynamicWhatsAppAndSocials();
+      loadCartFromStorage();
+      bindBlogInteractiveEvents();
+
+      await loadPublicConfig();
+      await routeBlogView();
+      applyBlogTranslations();
+      renderCartUI();
+      await loadFeaturedWholesalePacks();
     }
 
     initBlogPage();
