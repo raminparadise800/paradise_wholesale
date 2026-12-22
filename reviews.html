@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <!-- ========================================================================
        === [SECTION-02: MODULAR CSS STYLES] ===
        راهنما: استایل هماهنگ با صفحه اصلی (هدر ریسپانسیو موبایل، ۳ تب چسبان،
-       فیلتر کشورها، شبکه ۲ ستونه عمودی، پلیر تمام‌صفحه ریلز، واتساپ و فوتر).
+       فیلتر کشورها، شبکه ۲ ستونه عمودی، پلیر تمام‌صفحه ریلز، سبد خرید مشترک، واتساپ و فوتر).
        ======================================================================== -->
   <style>
     :root {
@@ -62,6 +62,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       --gold-dark: #b08d24;
       --emerald: #10b981;
       --emerald-dark: #059669;
+      --danger: #ef4444;
       --border: #e2e8f0;
       --glass-white: rgba(255, 255, 255, 0.94);
       --radius-lg: 16px;
@@ -83,7 +84,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     }
 
     body {
-      font-family: 'Plus Jakarta Sans', 'Vazirmatn', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       background: var(--bg-page);
       color: var(--text-main);
       font-size: 14px;
@@ -746,6 +747,54 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     .reel-anim-up { animation: reelSlideFromBottom 0.26s ease-out; }
     .reel-anim-down { animation: reelSlideFromTop 0.26s ease-out; }
 
+    /* ۵-ب. نوار زنده پایین صفحه و کشوی سبد خرید مشترک (هماهنگ با صفحه اصلی) */
+    .live-bottom-cart-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1.5px solid var(--gold);
+      color: #fff;
+      padding: 8px 12px;
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .live-bottom-cart-bar.visible {
+      display: flex;
+    }
+
+    .cart-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 5500;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .cart-drawer-backdrop.open {
+      display: flex;
+    }
+
+    .cart-drawer-panel {
+      width: 100%;
+      max-width: 430px;
+      background: #fff;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -10px 0 35px rgba(0, 0, 0, 0.4);
+    }
+
     /* ۶. دکمه شناور واتساپ و فوتر یکسان با صفحه اصلی */
     @keyframes softWhatsappPulse {
       0%, 100% {
@@ -846,21 +895,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       }
       .minimal-nav-btn {
         height: 31px;
-        padding: 0 9px;
-        font-size: 0.72rem;
+        padding: 0 8px;
+        font-size: 0.71rem;
       }
       .lang-trigger-btn {
         height: 31px;
         padding: 0 8px;
-        font-size: 0.72rem;
+        font-size: 0.71rem;
       }
       .brand-logo-img {
         height: 26px;
         max-width: 34px;
       }
       .brand-title-text {
-        font-size: 0.74rem;
-        max-width: 128px;
+        font-size: 0.72rem;
+        max-width: 108px;
       }
     }
   </style>
@@ -887,6 +936,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
 
     <div class="nav-right-group">
+      <button type="button" class="minimal-nav-btn" id="btn-header-cart" style="border-color:rgba(212,175,55,0.5); color:var(--gold);" aria-label="Wholesale Cart">
+        <span>🛒</span>
+        <span id="header-cart-pcs-badge">0</span>
+      </button>
+
       <div class="lang-dropdown-wrap" id="lang-switcher-group">
         <button type="button" class="lang-trigger-btn" id="btn-lang-dropdown" aria-label="Change Language">
           <span id="current-lang-flag">🇬🇧</span>
@@ -1066,6 +1120,86 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- === پایان [SECTION-05: FULLSCREEN INSTAGRAM-STYLE REELS PLAYER] === -->
 
   <!-- ========================================================================
+       === [SECTION-05B: SHARED SLIDE-OUT WHOLESALE CART (SYNCED WITH CORE.JS)] ===
+       ======================================================================== -->
+  <div class="live-bottom-cart-bar" id="live-bottom-cart-bar">
+    <div style="flex:1; min-width:0; cursor:pointer;" id="bottom-bar-open-trigger">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="background:var(--gold); color:#090d16; font-weight:900; font-size:0.76rem; padding:2px 8px; border-radius:12px;" id="bottom-bar-pcs-count">0 pcs</span>
+        <strong style="font-size:0.95rem; color:#fff;" id="bottom-bar-total-amount">$0.00</strong>
+      </div>
+      <div style="font-size:0.71rem; color:#fde047; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;" id="bottom-bar-tier-hint">
+        Add 25 pcs for best wholesale rate!
+      </div>
+    </div>
+
+    <button
+      type="button"
+      id="btn-open-cart-drawer"
+      style="background:linear-gradient(135deg, var(--emerald) 0%, var(--emerald-dark) 100%); color:#fff; border:none; padding:10px 16px; border-radius:20px; font-weight:800; font-size:0.82rem; cursor:pointer; white-space:nowrap; box-shadow:0 4px 12px rgba(16,185,129,0.35);"
+    >
+      <span id="txt-view-order-btn" data-i18n="viewOrderBtn">🛒 View & Send Order</span>
+    </button>
+  </div>
+
+  <div class="cart-drawer-backdrop" id="cart-drawer-backdrop">
+    <div class="cart-drawer-panel">
+      <div style="padding:14px 16px; background:var(--bg-dark); color:#fff; display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px solid var(--gold);">
+        <div>
+          <strong style="font-size:0.98rem; color:var(--gold);" id="txt-cart-drawer-title" data-i18n="cartTitle">🛒 Wholesale Serie Pack Order</strong>
+          <span style="display:block; font-size:0.72rem; color:#94a3b8;" id="cart-header-summary">0 Packs (0 Pieces)</span>
+        </div>
+        <button type="button" id="btn-close-cart-drawer" style="background:rgba(255,255,255,0.12); border:none; color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer;">✕</button>
+      </div>
+
+      <div id="cart-tier-unlock-banner" style="padding:10px 14px; background:#fffbeb; border-bottom:1px solid #fde68a; font-size:0.76rem; color:#92400e; font-weight:700;"></div>
+
+      <div id="cart-items-list" style="flex:1; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div id="cart-checkout-footer" style="padding:12px 14px 16px; background:#f8fafc; border-top:1.5px solid var(--border);">
+        <div style="font-size:0.78rem; margin-bottom:10px; display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted);">
+            <span data-i18n="baseSubtotal">Base Wholesale Subtotal:</span>
+            <strong id="cart-base-subtotal">$0.00</strong>
+          </div>
+          <div id="cart-small-order-fee-row" style="display:flex; justify-content:space-between; color:#b45309;">
+            <span data-i18n="smallOrderDiff">Small-Order Tier Adjustment:</span>
+            <strong id="cart-small-order-fee">+$0.00</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.98rem; font-weight:900; color:var(--text-main); padding-top:5px; border-top:1px dashed #cbd5e1;">
+            <span data-i18n="finalTotal">Total Products Amount:</span>
+            <strong id="cart-final-total" style="color:var(--emerald-dark);">$0.00</strong>
+          </div>
+        </div>
+
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:7px 10px; border-radius:8px; font-size:0.72rem; font-weight:700; margin-bottom:10px;" data-i18n="shippingNote">
+          ✈️ Shipping / Air Cargo cost will be calculated on WhatsApp based on your destination country & total weight.
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:10px;">
+          <input type="text" id="cart-buyer-name" placeholder="Your Name / Shop" style="padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.78rem;" />
+          <input type="text" id="cart-buyer-country" placeholder="Country / City (e.g. Italy)" style="padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.78rem;" />
+        </div>
+
+        <button
+          type="button"
+          id="btn-submit-whatsapp-order"
+          style="width:100%; padding:13px; border-radius:12px; border:none; background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:#fff; font-size:0.9rem; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 6px 18px rgba(37,211,102,0.35);"
+        >
+          <span>💬</span>
+          <span data-i18n="sendWhatsappBtn">Send Order on WhatsApp (Instant Link)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="catalog-toast"
+    style="position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none; background:#090d16; color:#d4af37; border:1px solid #d4af37; padding:10px 18px; border-radius:24px; font-size:0.8rem; font-weight:800; z-index:7000; transition:all 0.25s ease; box-shadow:0 8px 24px rgba(0,0,0,0.35); white-space:nowrap;"
+  ></div>
+  <!-- === پایان [SECTION-05B: SHARED SLIDE-OUT WHOLESALE CART] === -->
+
+  <!-- ========================================================================
        === [SECTION-06: FLOATING WHATSAPP & DYNAMIC B2B FOOTER] ===
        ======================================================================== -->
   <a
@@ -1115,11 +1249,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- === پایان [SECTION-06: FLOATING WHATSAPP & DYNAMIC B2B FOOTER] === -->
 
   <!-- ========================================================================
-       === [SECTION-07: MODULAR JAVASCRIPT ENGINE (6 MODULES)] ===
+       === [SECTION-07: MODULAR JAVASCRIPT ENGINE (6 MODULES + SHARED CART)] ===
        ======================================================================== -->
   <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
 
     /* ======================================================================
        === شروع [MODULE-01: FIREBASE CONFIG, STATE & 3-LANG DICTIONARY] ===
@@ -1159,7 +1293,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         floatingWa: "WhatsApp Direct",
         swipeHintMulti: "⬆ Swipe up / down for next video",
         swipeHintSingle: "Tap video to pause / play",
-        footerAboutDesc: "Direct Turkish luxury & premium quality apparel wholesale supplier based in Istanbul. Supplying boutiques and distributors across Europe, UK, USA & worldwide with factory-direct wholesale serie packs serie packs and 3–5 day express air cargo.",
+        viewOrderBtn: "🛒 View & Send Order",
+        cartTitle: "🛒 Wholesale Serie Pack Order",
+        packsUnit: "Packs",
+        piecesUnit: "Pieces",
+        pcsUnit: "pcs",
+        baseSubtotal: "Base Wholesale Subtotal:",
+        smallOrderDiff: "Small-Order Tier Adjustment:",
+        finalTotal: "Total Products Amount:",
+        shippingNote: "✈️ Shipping / Air Cargo cost will be calculated on WhatsApp based on your destination country & total weight.",
+        buyerNamePh: "Your Name / Shop Name",
+        buyerCountryPh: "Country / City (e.g. Italy, Milan)",
+        sendWhatsappBtn: "Send Order on WhatsApp (Instant Link)",
+        emptyCartMsg: "Your wholesale order list is currently empty. Browse our catalog to add serie packs.",
+        browseCatalogBtn: "🛍️ Browse Catalog",
+        tierUnlockedMsg: "🎉 Best Wholesale Bulk Rate Unlocked! (0 small-order adjustment).",
+        tierHintPrefix: "🔥 Add",
+        tierHintMiddle: "more pcs to remove the",
+        tierHintSuffix: "small-order adjustment & unlock the best wholesale price!",
+        bottomBarBestRate: "✓ Best Wholesale Bulk Rate Active!",
+        bottomBarAddMore: "Add {rem} more pcs to unlock best wholesale rate!",
+        footerAboutDesc: "Direct Turkish luxury & premium quality apparel wholesale supplier based in Laleli & Merter, Istanbul. Supplying boutiques and distributors across Europe, UK, USA & worldwide with direct wholesale serie packs and 3–5 day Door-to-Door customs-cleared air cargo.",
         footerLinksTitle: "Explore Catalog & Trust",
         footerLinkCatalog: "🛍️ Wholesale Catalog (Men, Women, Kids)",
         footerLinkReviews: "⭐ Customer Reviews, Packing & Product Quality",
@@ -1185,7 +1339,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         floatingWa: "WhatsApp Diretto",
         swipeHintMulti: "⬆ Scorri su / giù per il prossimo video",
         swipeHintSingle: "Tocca per pausa / play",
-        footerAboutDesc: "Fornitore diretto all'ingrosso di abbigliamento turco di lusso e qualità premium con sede a Istanbul. Riforniamo boutique e distributori in Italia, Europa, Regno Unito e USA con pacchi serie diretti e cargo aereo espresso in 3–5 giorni.",
+        viewOrderBtn: "🛒 Vedi e Invia Ordine",
+        cartTitle: "🛒 Ordine Ingrosso Pacchi Serie",
+        packsUnit: "Pacchi",
+        piecesUnit: "Pezzi",
+        pcsUnit: "pz",
+        baseSubtotal: "Subtotale Base Ingrosso:",
+        smallOrderDiff: "Supplemento Ordine Ridotto:",
+        finalTotal: "Totale Prodotti:",
+        shippingNote: "✈️ Il costo di spedizione / Cargo Aereo verrà calcolato su WhatsApp in base al paese di destinazione e al peso.",
+        buyerNamePh: "Tuo Nome / Negozio",
+        buyerCountryPh: "Paese / Città (es. Italia, Milano)",
+        sendWhatsappBtn: "Invia Ordine su WhatsApp (Link Diretto)",
+        emptyCartMsg: "Il tuo carrello ingrosso è vuoto. Esplora il catalogo per aggiungere pacchi serie.",
+        browseCatalogBtn: "🛍️ Esplora il Catalogo",
+        tierUnlockedMsg: "🎉 Miglior Prezzo all'Ingrosso Sbloccato! (0 supplemento).",
+        tierHintPrefix: "🔥 Aggiungi altri",
+        tierHintMiddle: "pz per azzerare il supplemento di",
+        tierHintSuffix: "e ottenere il miglior prezzo all'ingrosso!",
+        bottomBarBestRate: "✓ Miglior Prezzo Ingrosso Attivo!",
+        bottomBarAddMore: "Aggiungi {rem} pz per il miglior prezzo ingrosso!",
+        footerAboutDesc: "Fornitore diretto all'ingrosso di abbigliamento turco di lusso e qualità premium con sede a Istanbul. Riforniamo boutique e distributori in Italia, Europa, Regno Unito e USA con pacchi serie diretti e cargo aereo espresso porta a porta in 3–5 giorni.",
         footerLinksTitle: "Esplora Catalogo e Garanzie",
         footerLinkCatalog: "🛍️ Catalogo Ingrosso (Uomo, Donna, Bambini)",
         footerLinkReviews: "⭐ Recensioni Clienti, Imballaggio e Qualità",
@@ -1211,7 +1385,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         floatingWa: "WhatsApp Directo",
         swipeHintMulti: "⬆ Desliza arriba / abajo para el siguiente vídeo",
         swipeHintSingle: "Toca para pausar / reproducir",
-        footerAboutDesc: "Proveedor mayorista directo de ropa turca de lujo y calidad premium con sede en Estambul. Abastecemos boutiques y distribuidores en España, Europa, Reino Unido y EE. UU. con paquetes serie directos y carga aérea exprés en 3–5 días.",
+        viewOrderBtn: "🛒 Ver y Enviar Pedido",
+        cartTitle: "🛒 Pedido Mayorista por Paquetes",
+        packsUnit: "Paquetes",
+        piecesUnit: "Unidades",
+        pcsUnit: "uds",
+        baseSubtotal: "Subtotal Base Mayorista:",
+        smallOrderDiff: "Ajuste por Pedido Pequeño:",
+        finalTotal: "Total Productos:",
+        shippingNote: "✈️ El costo de envío / Carga Aérea se calculará por WhatsApp según su país de destino y peso total.",
+        buyerNamePh: "Su Nombre / Tienda",
+        buyerCountryPh: "País / Ciudad (ej. España, Madrid)",
+        sendWhatsappBtn: "Enviar Pedido por WhatsApp (Enlace Directo)",
+        emptyCartMsg: "Su pedido mayorista está vacío. Explore el catálogo para añadir paquetes serie.",
+        browseCatalogBtn: "🛍️ Explorar Catálogo",
+        tierUnlockedMsg: "🎉 ¡Mejor Precio Mayorista Desbloqueado! (0 ajuste).",
+        tierHintPrefix: "🔥 ¡Añada",
+        tierHintMiddle: "uds más para eliminar el ajuste de",
+        tierHintSuffix: "y activar el mejor precio mayorista!",
+        bottomBarBestRate: "✓ ¡Mejor Precio Mayorista Activo!",
+        bottomBarAddMore: "¡Añada {rem} uds más para el mejor precio!",
+        footerAboutDesc: "Proveedor mayorista directo de ropa turca de lujo y calidad premium con sede en Estambul. Abastecemos boutiques y distribuidores en España, Europa, Reino Unido y EE. UU. con paquetes serie directos y carga aérea exprés puerta a puerta en 3–5 días.",
         footerLinksTitle: "Explorar Catálogo y Confianza",
         footerLinkCatalog: "🛍️ Catálogo Mayorista (Hombre, Mujer, Niños)",
         footerLinkReviews: "⭐ Reseñas de Clientes, Embalaje y Calidad",
@@ -1226,6 +1420,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     const state = {
       lang: "en",
+      currency: "USD",
+      eurRate: 0.92,
+      cart: [],
+      activeOrderCode: "",
       activeTab: "reviews",
       activeCountry: "ALL",
       allVideos: [],
@@ -1235,8 +1433,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         logoUrl: "",
         whatsappRaw: DEFAULT_WHATSAPP,
         whatsappDisplay: "+90 545 909 93 95",
-        ga4MeasurementId: "",
-        googleAdsId: "",
+        bestRateThreshold: 25,
         instagramUrl: DEFAULT_INSTAGRAM_URL,
         youtubeUrl: DEFAULT_YOUTUBE_URL,
         telegramUrl: "https://t.me/paradisewholesaler",
@@ -1271,44 +1468,50 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       if (typeof titleObj === "string") return titleObj;
       return titleObj[state.lang] || titleObj.en || titleObj.it || titleObj.es || fallback;
     }
+
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById("catalog-toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = "1";
+      el.style.transform = "translateX(-50%) translateY(0)";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateX(-50%) translateY(20px)";
+      }, duration);
+    }
+
+    function getBaseRootUrl() {
+      if (typeof window !== "undefined" && window.location.hostname.includes("github.io")) {
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        const repoPart = parts[0] && !parts[0].endsWith(".html") && !["en", "it", "es"].includes(parts[0]) ? `/${parts[0]}` : "";
+        return `${window.location.origin}${repoPart}/`;
+      }
+      return `${SITE_DOMAIN}/`;
+    }
     /* === پایان [MODULE-01: FIREBASE CONFIG, STATE & 3-LANG DICTIONARY] === */
 
 
     /* ======================================================================
-       === شروع [MODULE-02: GOOGLE ANALYTICS, GOOGLE ADS & SEO VIDEO SCHEMA] ===
-       راهنما: تزریق خودکار تگ GA4 و Google Ads از تنظیمات پنل ادمین + اسکیمای
-       استاندارد VideoObject گوگل برای نمایش بهتر ویدیوها در نتایج جستجو.
+       === شروع [MODULE-02: GTM DATA LAYER & SEO VIDEO SCHEMA] ===
        ====================================================================== */
     function initGoogleAdsAndAnalyticsTag() {
-      const ga4Id = (state.publicConfig.ga4MeasurementId || "").trim();
-      const gadsId = (state.publicConfig.googleAdsId || "").trim();
-      const primaryTagId = gadsId || ga4Id;
-      if (!primaryTagId || window._paradiseGtagLoaded) return;
-
-      window._paradiseGtagLoaded = true;
       window.dataLayer = window.dataLayer || [];
-      window.gtag = function () {
-        window.dataLayer.push(arguments);
-      };
-      window.gtag("js", new Date());
-      if (ga4Id) window.gtag("config", ga4Id);
-      if (gadsId) window.gtag("config", gadsId);
-
-      const script = document.createElement("script");
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryTagId)}`;
-      document.head.appendChild(script);
     }
 
     function fireDirectWhatsappClickEvent() {
-      if (typeof window.gtag === "function") {
-        window.gtag("event", "whatsapp_direct_chat_click", {
+      try {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+          event: "Direct_WhatsApp_Click",
           event_category: "engagement",
           page_location: "reviews",
           value: 1.0,
-          currency: "USD"
+          currency: state.currency === "EUR" ? "EUR" : "USD",
+          site_lang: state.lang || "en"
         });
-      }
+      } catch (e) {}
     }
 
     function injectGoogleVideoSchema() {
@@ -1349,10 +1552,462 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
       });
     }
-    /* === پایان [MODULE-02: GOOGLE ANALYTICS, GOOGLE ADS & SEO VIDEO SCHEMA] === */
+    /* === پایان [MODULE-02: GTM DATA LAYER & SEO VIDEO SCHEMA] === */
 
 
-  /* ======================================================================
+    /* ======================================================================
+       === شروع [MODULE-02B: SHARED STEPPED CART ENGINE (SYNCED WITH CORE.JS)] ===
+       ====================================================================== */
+    let liveSyncTimer = null;
+
+    function syncCartStateFromStorage() {
+      try {
+        const rawCart = JSON.parse(localStorage.getItem("paradise_b2b_cart") || "[]");
+        state.cart = Array.isArray(rawCart) ? rawCart : [];
+      } catch (e) {
+        state.cart = [];
+      }
+
+      try {
+        const cachedRate = Number(localStorage.getItem("paradise_eur_rate_cached"));
+        if (cachedRate > 0.5 && cachedRate < 1.8) state.eurRate = cachedRate;
+
+        const manualCur = localStorage.getItem("paradise_currency_manual");
+        if (manualCur === "EUR" || manualCur === "USD") {
+          state.currency = manualCur;
+        } else {
+          const regionCache = JSON.parse(localStorage.getItem("paradise_region_cache") || "null");
+          state.currency = regionCache && regionCache.isEurope ? "EUR" : "USD";
+        }
+
+        const savedOrder = (localStorage.getItem("paradise_active_order_code") || "").trim().toUpperCase();
+        state.activeOrderCode = /^ORD-\d+$/i.test(savedOrder) ? savedOrder : "";
+      } catch (e) {}
+    }
+
+    function getCurrencySymbol() {
+      return state.currency === "EUR" ? "€" : "$";
+    }
+
+    function convertUsdToDisplay(usdVal) {
+      const num = Number(usdVal) || 0;
+      if (num <= 0) return 0;
+      if (state.currency !== "EUR") return Math.round(num * 100) / 100;
+      const rate = Number(state.eurRate) || 0.92;
+      return Math.round((num * rate + 1e-9) * 10) / 10;
+    }
+
+    function formatMoney(amount, forceDecimals = false) {
+      const num = Number(amount) || 0;
+      const sym = getCurrencySymbol();
+      const str = forceDecimals || !Number.isInteger(num) ? num.toFixed(2) : String(num);
+      return `${sym}${str}`;
+    }
+
+    function calculateSteppedCartTotals() {
+      const threshold = Math.max(1, parseInt(state.publicConfig.bestRateThreshold, 10) || 25);
+      let totalPacks = 0;
+      let totalPieces = 0;
+      let baseSubtotal = 0;
+
+      state.cart.forEach((item) => {
+        const packs = Math.max(1, parseInt(item.packs, 10) || 1);
+        const pcsPerPack = Math.max(1, parseInt(item.pcsPerPack, 10) || 6);
+        const displayUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
+        const itemPieces = packs * pcsPerPack;
+        totalPacks += packs;
+        totalPieces += itemPieces;
+        baseSubtotal += itemPieces * displayUnit;
+      });
+
+      let surchargeUsdPerPc = 0;
+      if (totalPieces > 0 && totalPieces < threshold) {
+        const ratio = totalPieces / threshold;
+        if (ratio >= 0.8) surchargeUsdPerPc = 1;
+        else if (ratio >= 0.6) surchargeUsdPerPc = 2;
+        else if (ratio >= 0.4) surchargeUsdPerPc = 3;
+        else surchargeUsdPerPc = 5;
+      }
+
+      const surchargePerPc = surchargeUsdPerPc > 0 ? convertUsdToDisplay(surchargeUsdPerPc) : 0;
+      const smallOrderFee = Math.round(totalPieces * surchargePerPc * 100) / 100;
+      baseSubtotal = Math.round(baseSubtotal * 100) / 100;
+      const finalTotal = Math.round((baseSubtotal + smallOrderFee) * 100) / 100;
+      const remainingForBestRate = Math.max(0, threshold - totalPieces);
+
+      return {
+        threshold,
+        totalPacks,
+        totalPieces,
+        baseSubtotal,
+        surchargePerPc,
+        smallOrderFee,
+        finalTotal,
+        remainingForBestRate
+      };
+    }
+
+    function scheduleLiveOrderSync() {
+      if (!state.activeOrderCode || state.cart.length === 0) return;
+      clearTimeout(liveSyncTimer);
+      liveSyncTimer = setTimeout(() => {
+        liveSyncTimer = null;
+        const stats = calculateSteppedCartTotals();
+        const buyerName = (document.getElementById("cart-buyer-name")?.value || "").trim() || "Wholesale Buyer";
+        const buyerCountry = (document.getElementById("cart-buyer-country")?.value || "").trim() || "International";
+
+        setDoc(
+          doc(db, "orders", state.activeOrderCode),
+          {
+            orderCode: state.activeOrderCode,
+            buyerName,
+            buyerCountry,
+            currency: state.currency,
+            currencySymbol: getCurrencySymbol(),
+            eurRate: state.eurRate,
+            totalPacks: stats.totalPacks,
+            totalPieces: stats.totalPieces,
+            baseSubtotal: stats.baseSubtotal,
+            smallOrderFee: stats.smallOrderFee,
+            totalAmount: stats.finalTotal,
+            items: state.cart,
+            updatedAtIso: new Date().toISOString()
+          },
+          { merge: true }
+        ).catch(() => {});
+      }, 350);
+    }
+
+    function saveSharedCartToStorage() {
+      try {
+        localStorage.setItem("paradise_b2b_cart", JSON.stringify(state.cart));
+      } catch (e) {}
+
+      if (state.cart.length === 0) {
+        state.activeOrderCode = "";
+        try {
+          localStorage.removeItem("paradise_active_order_code");
+        } catch (e) {}
+        return;
+      }
+      scheduleLiveOrderSync();
+    }
+
+    function renderSharedCartUI() {
+      const stats = calculateSteppedCartTotals();
+      const headerBadge = document.getElementById("header-cart-pcs-badge");
+      if (headerBadge) headerBadge.textContent = `${stats.totalPieces} ${t("pcsUnit")}`;
+
+      const bottomBar = document.getElementById("live-bottom-cart-bar");
+      const floatWaBtn = document.getElementById("floating-whatsapp-btn");
+      if (bottomBar) bottomBar.classList.toggle("visible", stats.totalPieces > 0);
+      if (floatWaBtn) {
+        if (stats.totalPieces > 0) floatWaBtn.style.setProperty("display", "none", "important");
+        else floatWaBtn.style.removeProperty("display");
+      }
+
+      const bottomPcs = document.getElementById("bottom-bar-pcs-count");
+      const bottomTotal = document.getElementById("bottom-bar-total-amount");
+      const bottomHint = document.getElementById("bottom-bar-tier-hint");
+      if (bottomPcs) bottomPcs.textContent = `${stats.totalPacks} ${t("packsUnit")} (${stats.totalPieces} ${t("pcsUnit")})`;
+      if (bottomTotal) bottomTotal.textContent = formatMoney(stats.finalTotal, true);
+      if (bottomHint) {
+        if (stats.remainingForBestRate === 0) {
+          bottomHint.textContent = t("bottomBarBestRate");
+          bottomHint.style.color = "#6ee7b7";
+        } else {
+          bottomHint.textContent = t("bottomBarAddMore").replace("{rem}", String(stats.remainingForBestRate));
+          bottomHint.style.color = "#fde047";
+        }
+      }
+
+      const headerSummary = document.getElementById("cart-header-summary");
+      if (headerSummary) {
+        headerSummary.textContent = `${stats.totalPacks} ${t("packsUnit")} • ${stats.totalPieces} ${t("piecesUnit")} (${state.currency})`;
+      }
+
+      const bannerEl = document.getElementById("cart-tier-unlock-banner");
+      if (bannerEl) {
+        if (stats.totalPieces === 0) {
+          bannerEl.style.background = "#f8fafc";
+          bannerEl.style.color = "#475569";
+          bannerEl.textContent = t("bottomBarAddMore").replace("{rem}", String(stats.threshold));
+        } else if (stats.remainingForBestRate === 0) {
+          bannerEl.style.background = "#ecfdf5";
+          bannerEl.style.borderColor = "#6ee7b7";
+          bannerEl.style.color = "#065f46";
+          bannerEl.textContent = t("tierUnlockedMsg");
+        } else {
+          bannerEl.style.background = "#fffbeb";
+          bannerEl.style.borderColor = "#fde68a";
+          bannerEl.style.color = "#92400e";
+          bannerEl.innerHTML = `${t("tierHintPrefix")} <strong>${stats.remainingForBestRate} ${t("pcsUnit")}</strong> ${t("tierHintMiddle")} <strong>+${formatMoney(stats.smallOrderFee, false)} (+${formatMoney(stats.surchargePerPc, false)}/${t("pcsUnit")})</strong> ${t("tierHintSuffix")}`;
+        }
+      }
+
+      const listEl = document.getElementById("cart-items-list");
+      const suffix = state.lang !== "en" ? `?lang=${state.lang}` : "";
+      if (listEl) {
+        if (state.cart.length === 0) {
+          listEl.innerHTML = `
+            <div style="text-align:center; padding:42px 18px; color:var(--text-muted); display:flex; flex-direction:column; align-items:center; gap:14px;">
+              <div style="font-size:2.4rem; line-height:1;">🛒</div>
+              <div style="font-size:0.86rem; font-weight:700; color:var(--text-main);">
+                ${escapeHtml(t("emptyCartMsg"))}
+              </div>
+              <a
+                href="index.html${suffix}"
+                style="padding:11px 22px; border-radius:12px; border:1.5px solid var(--gold); background:var(--bg-dark); color:var(--gold); font-size:0.84rem; font-weight:800; text-decoration:none; box-shadow:0 4px 12px rgba(9,13,22,0.18);"
+              >
+                ${escapeHtml(t("browseCatalogBtn"))}
+              </a>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = state.cart
+            .map((item, idx) => {
+              const packs = Math.max(1, parseInt(item.packs, 10) || 1);
+              const pcsPerPack = Math.max(1, parseInt(item.pcsPerPack, 10) || 6);
+              const itemPcs = packs * pcsPerPack;
+              const displayBaseUnit = convertUsdToDisplay(Number(item.unitPrice) || 0);
+              const effectiveUnit = Math.round((displayBaseUnit + stats.surchargePerPc) * 100) / 100;
+              const itemTotal = itemPcs * effectiveUnit;
+
+              return `
+                <div style="display:flex; gap:10px; align-items:center; background:#f8fafc; padding:8px 10px; border-radius:12px; border:1px solid var(--border);">
+                  <img src="${escapeHtml(item.thumbUrl)}" alt="${escapeHtml(item.sku)}" style="width:50px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" />
+                  <div style="flex:1; min-width:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <strong style="font-size:0.84rem; color:var(--text-main);">${escapeHtml(item.sku)}</strong>
+                      <strong style="font-size:0.88rem; color:var(--emerald-dark);">${formatMoney(itemTotal, false)}</strong>
+                    </div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                      Unit: ${formatMoney(effectiveUnit, false)}/${t("pcsUnit")} • ${pcsPerPack} ${t("pcsUnit")}/pack (${escapeHtml(item.sizeRange || "S-XXL")})
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px;">
+                      <div style="display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:2px 6px;">
+                        <button type="button" data-cart-qty="${idx}:-1" style="border:none; background:none; font-weight:900; font-size:0.9rem; cursor:pointer; padding:0 4px;">−</button>
+                        <span style="font-size:0.76rem; font-weight:800;">${packs} ${t("packsUnit")} (${itemPcs} ${t("pcsUnit")})</span>
+                        <button type="button" data-cart-qty="${idx}:1" style="border:none; background:none; font-weight:900; font-size:0.9rem; cursor:pointer; padding:0 4px;">+</button>
+                      </div>
+                      <button type="button" data-cart-remove="${idx}" style="border:none; background:none; color:var(--danger); font-size:0.78rem; cursor:pointer; font-weight:700;">🗑</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt("cart-base-subtotal", formatMoney(stats.baseSubtotal, true));
+      setTxt("cart-small-order-fee", `+${formatMoney(stats.smallOrderFee, true)} (+${formatMoney(stats.surchargePerPc, false)}/${t("pcsUnit")})`);
+      setTxt("cart-final-total", formatMoney(stats.finalTotal, true));
+
+      const feeRow = document.getElementById("cart-small-order-fee-row");
+      if (feeRow) feeRow.style.display = stats.smallOrderFee > 0 ? "flex" : "none";
+
+      const checkoutFooter = document.getElementById("cart-checkout-footer");
+      if (checkoutFooter) checkoutFooter.style.display = state.cart.length === 0 ? "none" : "";
+    }
+
+    async function submitSharedCartToWhatsApp() {
+      if (state.cart.length === 0) {
+        showToast(t("emptyCartMsg"));
+        return;
+      }
+
+      const submitBtn = document.getElementById("btn-submit-whatsapp-order");
+      if (submitBtn) submitBtn.disabled = true;
+
+      const stats = calculateSteppedCartTotals();
+      const buyerName = (document.getElementById("cart-buyer-name")?.value || "").trim() || "Wholesale Buyer";
+      const buyerCountry = (document.getElementById("cart-buyer-country")?.value || "").trim() || "International";
+
+      if (!state.activeOrderCode || !/^ORD-\d+$/i.test(state.activeOrderCode)) {
+        state.activeOrderCode = `ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+        try { localStorage.setItem("paradise_active_order_code", state.activeOrderCode); } catch (e) {}
+      }
+
+      const orderCode = state.activeOrderCode;
+      const orderRef = doc(db, "orders", orderCode);
+      const nowIso = new Date().toISOString();
+      const trackingBridge = window.ParadiseAdsTracking && typeof window.ParadiseAdsTracking === "object" ? window.ParadiseAdsTracking : null;
+
+      let existingData = null;
+      try {
+        const existingSnap = await Promise.race([
+          getDoc(orderRef),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+        ]);
+        if (existingSnap && existingSnap.exists()) existingData = existingSnap.data() || {};
+      } catch (e) {}
+
+      const orderPayload = {
+        orderCode,
+        buyerName,
+        buyerCountry,
+        buyerPhone: "",
+        currency: state.currency,
+        currencySymbol: getCurrencySymbol(),
+        eurRate: state.eurRate,
+        totalPacks: stats.totalPacks,
+        totalPieces: stats.totalPieces,
+        baseSubtotal: stats.baseSubtotal,
+        smallOrderFee: stats.smallOrderFee,
+        totalAmount: stats.finalTotal,
+        status: "pending_whatsapp",
+        items: state.cart,
+        updatedAtIso: nowIso
+      };
+
+      if (!existingData) {
+        orderPayload.order_id = orderCode;
+        orderPayload.initial_created_at =
+          trackingBridge && typeof trackingBridge.formatIstanbulTime === "function"
+            ? trackingBridge.formatIstanbulTime(new Date())
+            : nowIso;
+        orderPayload.createdAt = serverTimestamp();
+
+        if (trackingBridge && typeof trackingBridge.getCompactAttribution === "function") {
+          const attr = trackingBridge.getCompactAttribution();
+          if (attr && Object.keys(attr).length > 0) orderPayload.attribution = attr;
+        }
+        if (trackingBridge && typeof trackingBridge.getConsentState === "function") {
+          const cs = trackingBridge.getConsentState();
+          if (cs && typeof cs === "object") orderPayload.consent = cs;
+        }
+      } else if (!existingData.order_id) {
+        orderPayload.order_id = orderCode;
+      }
+
+      let savedSuccessfully = false;
+      try {
+        const status = await Promise.race([
+          setDoc(orderRef, orderPayload, { merge: true }).then(() => "saved"),
+          new Promise((resolve) => setTimeout(() => resolve("timeout"), 4000))
+        ]);
+        savedSuccessfully = status === "saved";
+      } catch (e) {}
+
+      if (savedSuccessfully) {
+        try {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({
+            event: "Wholesale_Cart_Submit",
+            transaction_id: orderCode,
+            order_id: orderCode,
+            value: Number(stats.finalTotal) || 0,
+            currency: state.currency || "USD",
+            items_count: state.cart.length,
+            total_packs: stats.totalPacks,
+            total_pieces: stats.totalPieces,
+            site_lang: state.lang || "en"
+          });
+        } catch (e) {}
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      }
+
+      if (submitBtn) submitBtn.disabled = false;
+
+      const cartUrl = new URL(getBaseRootUrl());
+      cartUrl.searchParams.set("order", orderCode);
+      if (state.lang && state.lang !== "en") cartUrl.searchParams.set("lang", state.lang);
+
+      const waTemplates = {
+        en: [
+          `🛍️ *WHOLESALE ORDER (${orderCode})*`,
+          `👤 *Customer:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Tap link below to view & edit my visual order cart (photos, quantities & total):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Please calculate the shipping / air cargo cost to *${buyerCountry}* and send me the final total invoice.`
+        ],
+        it: [
+          `🛍️ *ORDINE INGROSSO (${orderCode})*`,
+          `👤 *Cliente:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Tocca il link qui sotto per vedere e modificare il mio carrello visivo (foto, quantità e totale):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Per favore calcolate il costo di spedizione / cargo per *${buyerCountry}* e inviatemi la fattura finale.`
+        ],
+        es: [
+          `🛍️ *PEDIDO MAYORISTA (${orderCode})*`,
+          `👤 *Cliente:* ${buyerName} (${buyerCountry})`,
+          ``,
+          `🔗 *Toque el enlace de abajo para ver y editar mi carrito visual (fotos, cantidades y total):*`,
+          cartUrl.toString(),
+          ``,
+          `✈️ Por favor calcule el costo de envío / carga aérea a *${buyerCountry}* y envíeme la factura total final.`
+        ]
+      };
+
+      const cleanDigits = String(state.publicConfig.whatsappRaw || DEFAULT_WHATSAPP).replace(/[^0-9]/g, "");
+      const msgLines = waTemplates[state.lang] || waTemplates.en;
+      window.location.href = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(msgLines.join("\n"))}`;
+    }
+
+    function bindSharedCartEvents() {
+      const openDrawer = () => {
+        syncCartStateFromStorage();
+        renderSharedCartUI();
+        document.getElementById("cart-drawer-backdrop")?.classList.add("open");
+      };
+      const closeDrawer = () => {
+        document.getElementById("cart-drawer-backdrop")?.classList.remove("open");
+      };
+
+      document.getElementById("btn-header-cart")?.addEventListener("click", openDrawer);
+      document.getElementById("btn-open-cart-drawer")?.addEventListener("click", openDrawer);
+      document.getElementById("bottom-bar-open-trigger")?.addEventListener("click", openDrawer);
+      document.getElementById("btn-close-cart-drawer")?.addEventListener("click", closeDrawer);
+      document.getElementById("cart-drawer-backdrop")?.addEventListener("click", (e) => {
+        if (e.target.id === "cart-drawer-backdrop") closeDrawer();
+      });
+
+      document.getElementById("cart-items-list")?.addEventListener("click", (e) => {
+        const qtyBtn = e.target.closest("[data-cart-qty]");
+        if (qtyBtn) {
+          const [idxStr, deltaStr] = qtyBtn.getAttribute("data-cart-qty").split(":");
+          const idx = parseInt(idxStr, 10);
+          const delta = parseInt(deltaStr, 10);
+          if (!state.cart[idx]) return;
+          state.cart[idx].packs = (Number(state.cart[idx].packs) || 1) + delta;
+          if (state.cart[idx].packs <= 0) state.cart.splice(idx, 1);
+          saveSharedCartToStorage();
+          renderSharedCartUI();
+          return;
+        }
+        const rmBtn = e.target.closest("[data-cart-remove]");
+        if (rmBtn) {
+          const idx = parseInt(rmBtn.getAttribute("data-cart-remove"), 10);
+          state.cart.splice(idx, 1);
+          saveSharedCartToStorage();
+          renderSharedCartUI();
+        }
+      });
+
+      document.getElementById("btn-submit-whatsapp-order")?.addEventListener("click", submitSharedCartToWhatsApp);
+
+      window.addEventListener("storage", (e) => {
+        if (["paradise_b2b_cart", "paradise_currency_manual", "paradise_eur_rate_cached", "paradise_active_order_code"].includes(e.key)) {
+          syncCartStateFromStorage();
+          renderSharedCartUI();
+        }
+      });
+
+      window.addEventListener("pageshow", () => {
+        syncCartStateFromStorage();
+        renderSharedCartUI();
+      });
+    }
+    /* === پایان [MODULE-02B: SHARED STEPPED CART ENGINE] === */
+
+
+    /* ======================================================================
        === شروع [MODULE-03: DATA LOADER, COUNT-SORTED COUNTRIES & RAIL UX] ===
        ====================================================================== */
     async function loadReviewsConfigAndVideos() {
@@ -1390,7 +2045,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     /**
-     * چیدمان متوازن یکی‌درمیان کشورها با اولویت کشورهای پرتعدادتر و حفظ ترتیب دستی در هر کشور
+- چیدمان متوازن یکی‌درمیان کشورها با اولویت کشورهای پرتعدادتر و حفظ ترتیب دستی در هر کشور
      */
     function interleavePreservingAdminOrder(list) {
       if (!Array.isArray(list) || list.length <= 1) return list || [];
@@ -1440,7 +2095,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     /**
-     * بروزرسانی فلش‌های چپ/راست و نوار باریک پیشرفت زیر ریل کشورها
+- بروزرسانی فلش‌های چپ/راست و نوار باریک پیشرفت زیر ریل کشورها
      */
     function updateCountryRailIndicators() {
       const wrap = document.getElementById("country-filter-wrap");
@@ -1541,7 +2196,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           } else {
             const activeBtn = track.querySelector(".country-chip-btn.active");
             if (activeBtn) {
-              // انتقال دکمه انتخاب‌شده به ابتدای ریل تا کشورهای بعدی بلافاصله در دید مشتری ظاهر شوند
               const targetLeft = Math.max(0, activeBtn.offsetLeft - 20);
               track.scrollTo({ left: targetLeft, behavior: "smooth" });
             }
@@ -1917,6 +2571,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         if (key) el.textContent = t(key);
       });
 
+      const nameInp = document.getElementById("cart-buyer-name");
+      if (nameInp) nameInp.placeholder = t("buyerNamePh");
+      const countryInp = document.getElementById("cart-buyer-country");
+      if (countryInp) countryInp.placeholder = t("buyerCountryPh");
+
       const flagEl = document.getElementById("current-lang-flag");
       const codeEl = document.getElementById("current-lang-code");
       if (flagEl) flagEl.textContent = LANG_FLAGS[state.lang] || "🇬🇧";
@@ -1995,6 +2654,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         langMenu?.classList.remove("open");
         applyLocalizedTextsAndLinks();
         applyTabAndCountrySelection(false, false);
+        renderSharedCartUI();
         injectGoogleVideoSchema();
       });
 
@@ -2051,6 +2711,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       document.getElementById("btn-load-more-videos")?.addEventListener("click", appendNextVideoBatch);
       document.getElementById("floating-whatsapp-btn")?.addEventListener("click", fireDirectWhatsappClickEvent);
+      document.getElementById("footer-wa-link")?.addEventListener("click", fireDirectWhatsappClickEvent);
     }
 
     async function initReviewsPage() {
@@ -2072,14 +2733,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         });
       }
 
+      syncCartStateFromStorage();
       applyLocalizedTextsAndLinks();
       bindPageEvents();
+      bindSharedCartEvents();
+      renderSharedCartUI();
 
       await loadReviewsConfigAndVideos();
       initGoogleAdsAndAnalyticsTag();
       applyDynamicBrandingAndFooter();
       updateTabCounts();
       applyTabAndCountrySelection(false, true);
+      renderSharedCartUI();
       injectGoogleVideoSchema();
     }
 
