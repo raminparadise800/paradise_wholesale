@@ -4900,16 +4900,11 @@ function populateSettingsFormUI() {
   setVal("cfg-super-admin-emails", (pub.superAdminEmails || sec.superAdminEmails || []).join("\n"));
   setVal("cfg-assistant-emails", (pub.assistantEmails || sec.assistantEmails || []).join("\n"));
 
-  setVal("cfg-ga4-id", pub.ga4MeasurementId || "");
-  setVal("cfg-gads-id", pub.googleAdsId || "");
-  setVal("cfg-gads-label", pub.googleAdsConversionLabel || "");
-  setVal("cfg-gsc-verify", pub.googleSiteVerification || "");
-
-  setVal("cfg-instagram-url", pub.instagramUrl || "");
-  setVal("cfg-telegram-url", pub.telegramUrl || "");
-  setVal("cfg-tiktok-url", pub.tiktokUrl || "");
-  setVal("cfg-android-app-url", pub.androidAppUrl || "");
-
+ setVal("cfg-instagram-url", pub.instagramUrl || "");
+    setVal("cfg-youtube-url", pub.youtubeUrl || "");
+    setVal("cfg-telegram-url", pub.telegramUrl || "");
+    setVal("cfg-tiktok-url", pub.tiktokUrl || "");
+    setVal("cfg-android-app-url", pub.androidAppUrl || "");
   if (pub.heroVideo) {
     setVal("hero-yt-url", pub.heroVideo.ytId || "");
     setVal("hero-yt-poster", pub.heroVideo.poster || "");
@@ -4963,14 +4958,15 @@ function bindSettingsEvents() {
         underMoqMarkupPercent: Math.max(0, parseFloat(document.getElementById("cfg-under-moq-markup").value) || 0),
         superAdminEmails,
         assistantEmails,
-        ga4MeasurementId: document.getElementById("cfg-ga4-id").value.trim(),
-        googleAdsId: document.getElementById("cfg-gads-id").value.trim(),
-        googleAdsConversionLabel: document.getElementById("cfg-gads-label").value.trim(),
-        googleSiteVerification: document.getElementById("cfg-gsc-verify").value.trim(),
-        instagramUrl: document.getElementById("cfg-instagram-url").value.trim(),
-        telegramUrl: document.getElementById("cfg-telegram-url").value.trim(),
-        tiktokUrl: document.getElementById("cfg-tiktok-url").value.trim(),
-        androidAppUrl: document.getElementById("cfg-android-app-url").value.trim(),
+       ga4MeasurementId: "",
+        googleAdsId: "",
+        googleAdsConversionLabel: "",
+        googleSiteVerification: "",
+        instagramUrl: (document.getElementById("cfg-instagram-url")?.value || "").trim(),
+        youtubeUrl: (document.getElementById("cfg-youtube-url")?.value || "").trim(),
+        telegramUrl: (document.getElementById("cfg-telegram-url")?.value || "").trim(),
+        tiktokUrl: (document.getElementById("cfg-tiktok-url")?.value || "").trim(),
+        androidAppUrl: (document.getElementById("cfg-android-app-url")?.value || "").trim(),
         vendors: adminState.vendors,
         taxonomy: adminState.taxonomy,
         updatedAtIso: new Date().toISOString()
