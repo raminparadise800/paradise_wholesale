@@ -76,7 +76,7 @@ export const UI_DICT = {
     homeBlogsHeading: "📝 B2B Wholesale & Customs Guides",
     viewAllGuides: "View All",
     footerAboutDesc:
-      "Direct Turkish luxury & premium quality apparel wholesale supplier based in Istanbul. Supplying boutiques and distributors across Europe, UK, USA & worldwide with factory-direct serie packs and 3–5 day express air cargo.",
+      "Direct Turkish luxury & premium quality apparel wholesale supplier based in Istanbul. Supplying boutiques and distributors across Europe, UK, USA & worldwide with direct wholesale serie packs and 3–5 day express air cargo.",
     footerLinksTitle: "Explore Catalog & Trust",
     footerLinkCatalog: "🛍️ Wholesale Catalog (Men, Women, Kids)",
     footerLinkReviews: "⭐ Customer Reviews, Packing & Product Quality",
@@ -118,12 +118,12 @@ export const UI_DICT = {
     sendWhatsappBtn: "Send Order on WhatsApp (Instant Link)",
     floatingWa: "WhatsApp Direct",
     emptyCartMsg: "Your wholesale order list is currently empty. Tap '+ Add 1 Pack' on any product.",
-    tierUnlockedMsg: "🎉 Best Factory Wholesale Rate Unlocked! (0 small-order adjustment).",
+    tierUnlockedMsg: "🎉 Best Wholesale Rate Unlocked! (0 small-order adjustment).",
     tierHintPrefix: "🔥 Add",
     tierHintMiddle: "more pcs to remove the",
-    tierHintSuffix: "small-order adjustment & unlock the lowest factory price!",
-    bottomBarBestRate: "✓ Best Factory Wholesale Rate Active!",
-    bottomBarAddMore: "Add {rem} more pcs to unlock best factory rate!",
+    tierHintSuffix: "small-order adjustment & unlock the lowest wholesale price!",
+    bottomBarBestRate: "✓ Best Wholesale Rate Active!",
+    bottomBarAddMore: "Add {rem} more pcs to unlock best wholesale rate!",
     switchCatBtn: "📂 Categories"
   },
   it: {
@@ -137,7 +137,7 @@ export const UI_DICT = {
     trust2Title: "✈️ Cargo 3–5 Giorni",
     trust2Sub: "Spedizione Rapida",
     trust3Title: "📦 Pacchi Serie",
-    trust3Sub: "Prezzi B2B Fabbrica",
+    trust3Sub: "Prezzi B2B Ingrosso",
     hubReviewsTitle: "⭐ Recensioni Clienti",
     hubReviewsSub: "Video, Imballaggio e Qualità",
     hubBlogTitle: "📝 Blog B2B",
@@ -191,12 +191,12 @@ export const UI_DICT = {
     sendWhatsappBtn: "Invia Ordine su WhatsApp (Link Diretto)",
     floatingWa: "WhatsApp Diretto",
     emptyCartMsg: "Il tuo carrello ingrosso è vuoto. Tocca '+1 Pacco Serie' sui prodotti.",
-    tierUnlockedMsg: "🎉 Miglior Prezzo di Fabbrica Sbloccato! (0 supplemento).",
+    tierUnlockedMsg: "🎉 Miglior Prezzo all'ingrosso Sbloccato! (0 supplemento).",
     tierHintPrefix: "🔥 Aggiungi altri",
     tierHintMiddle: "pz per azzerare il supplemento di",
-    tierHintSuffix: "e ottenere il prezzo di fabbrica più basso!",
-    bottomBarBestRate: "✓ Miglior Prezzo di Fabbrica Attivo!",
-    bottomBarAddMore: "Aggiungi {rem} pz per il miglior prezzo di fabbrica!",
+    tierHintSuffix: "e ottenere il prezzo all'ingrosso più basso!",
+    bottomBarBestRate: "✓ Miglior Prezzo all'ingrosso Attivo!",
+    bottomBarAddMore: "Aggiungi {rem} pz per il miglior prezzo all'ingrosso!",
     switchCatBtn: "📂 Categorie"
   },
   es: {
@@ -210,7 +210,7 @@ export const UI_DICT = {
     trust2Title: "✈️ Carga 3–5 Días",
     trust2Sub: "Envío Exprés Mundial",
     trust3Title: "📦 Paquetes Serie",
-    trust3Sub: "Precios B2B Fábrica",
+    trust3Sub: "Precios B2B Mayorista",
     hubReviewsTitle: "⭐ Reseñas Clientes",
     hubReviewsSub: "Vídeos, Embalaje y Calidad",
     hubBlogTitle: "📝 Blog B2B",
@@ -264,11 +264,11 @@ export const UI_DICT = {
     sendWhatsappBtn: "Enviar Pedido por WhatsApp (Enlace Directo)",
     floatingWa: "WhatsApp Directo",
     emptyCartMsg: "Su pedido mayorista está vacío. Toque '+1 Paquete Serie' en cualquier producto.",
-    tierUnlockedMsg: "🎉 ¡Mejor Precio de Fábrica Desbloqueado! (0 ajuste).",
+    tierUnlockedMsg: "🎉 ¡Mejor Precio mayorista Desbloqueado! (0 ajuste).",
     tierHintPrefix: "🔥 ¡Añada",
     tierHintMiddle: "uds más para eliminar el ajuste de",
-    tierHintSuffix: "y activar el precio más bajo de fábrica!",
-    bottomBarBestRate: "✓ ¡Mejor Precio de Fábrica Activo!",
+    tierHintSuffix: "y activar el precio más bajo mayorista!",
+    bottomBarBestRate: "✓ ¡Mejor Precio mayorista Activo!",
     bottomBarAddMore: "¡Añada {rem} uds más para el mejor precio!",
     switchCatBtn: "📂 Categorías"
   }
@@ -1170,7 +1170,7 @@ export function updateDynamicSeoTags() {
   const seoTitleByLang = {
     en: isRootHomeStage()
       ? "Paradise Wholesale Clothing Istanbul | Direct Luxury & Premium Apparel Supplier"
-      : `Wholesale ${hierarchyLabel}${priceSuffix} | Direct Istanbul Factory Supplier`,
+      : `Wholesale ${hierarchyLabel}${priceSuffix} | Direct Istanbul wholesale Supplier`,
     it: isRootHomeStage()
       ? "Paradise Wholesale Clothing Istanbul | Fornitore Diretto Abbigliamento di Lusso Ingrosso"
       : `Ingrosso ${hierarchyLabel}${priceSuffix} | Fornitore Diretto Istanbul Turchia`,
@@ -1181,14 +1181,14 @@ export function updateDynamicSeoTags() {
 
   const seoDescByLang = {
     en: isRootHomeStage()
-      ? "Paradise Wholesale Clothing Istanbul: Direct Turkish luxury & premium apparel supplier. Factory-direct serie packs for boutiques with 3–5 day express air cargo worldwide."
-      : `Buy wholesale ${hierarchyLabel} in serie packs directly from Istanbul, Turkey. Best factory prices & 3-5 day express air cargo.`,
+      ? "Paradise Wholesale Clothing Istanbul: Direct Turkish luxury & premium apparel supplier. direct wholesale serie packs for boutiques with 3–5 day express air cargo worldwide."
+      : `Buy wholesale ${hierarchyLabel} in serie packs directly from Istanbul, Turkey. Best wholesale prices & 3-5 day express air cargo.`,
     it: isRootHomeStage()
       ? "Paradise Wholesale Clothing Istanbul: Fornitore diretto di abbigliamento turco di lusso e qualità premium. Pacchi serie diretti e spedizione espressa in 3–5 giorni."
-      : `Acquista ${hierarchyLabel} all'ingrosso in pacchi serie direttamente da Istanbul, Turchia. Prezzi di fabbrica e spedizione espressa in 3-5 giorni.`,
+      : `Acquista ${hierarchyLabel} all'ingrosso in pacchi serie direttamente da Istanbul, Turchia. Prezzi all'ingrosso e spedizione espressa in 3-5 giorni.`,
     es: isRootHomeStage()
-      ? "Paradise Wholesale Clothing Istanbul: Proveedor directo de ropa turca de lujo y calidad premium. Paquetes serie directos de fábrica y carga aérea exprés en 3–5 días."
-      : `Compre ${hierarchyLabel} al por mayor en paquetes serie directo desde Estambul, Turquía. Precios de fábrica y envío exprés en 3-5 días.`
+      ? "Paradise Wholesale Clothing Istanbul: Proveedor directo de ropa turca de lujo y calidad premium. Paquetes serie directos mayorista y carga aérea exprés en 3–5 días."
+      : `Compre ${hierarchyLabel} al por mayor en paquetes serie directo desde Estambul, Turquía. Precios mayorista y envío exprés en 3-5 días.`
   };
 
   const pageTitle = seoTitleByLang[coreState.lang] || seoTitleByLang.en;
@@ -1416,7 +1416,14 @@ export function updateBackButtonVisibility() {
   }
 
   if (!inInnerPage) {
-    if (headingEl) headingEl.textContent = "Paradise Wholesale Clothing";
+   if (headingEl) {
+      const homeH1ByLang = {
+        en: "Turkey Wholesale Clothing Supplier — Paradise Istanbul",
+        it: "Fornitore Ingrosso Abbigliamento Turchia — Paradise Istanbul",
+        es: "Proveedor Ropa al por Mayor Turquía — Paradise Estambul"
+      };
+      headingEl.textContent = homeH1ByLang[coreState.lang] || homeH1ByLang.en;
+    }
     if (subtitleEl) {
       subtitleEl.textContent = t("homeSubtitle");
       subtitleEl.style.display = "block";
@@ -1809,6 +1816,9 @@ export function renderHomeFaqSection() {
 
   const schemaEl = document.getElementById("seo-org-faq-json-ld");
   if (schemaEl) {
+     if (validFaqs.length === 0 && schemaEl.textContent.trim().length > 20) {
+      return;
+    }
     const graph = [
       {
         "@type": "WholesaleStore",
@@ -2471,7 +2481,7 @@ export function getLocalizedProductDesc(prod) {
   return (
     descObj[coreState.lang] ||
     descObj.en ||
-    `Direct Istanbul factory wholesale serie pack (${prod.pcsPerPack || 6} pcs/pack).`
+    `Direct Istanbul Wholesale serie pack (${prod.pcsPerPack || 6} pcs/pack).`
   );
 }
 
