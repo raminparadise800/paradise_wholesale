@@ -40,7 +40,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <!-- اسکیمای ویدیوی گوگل (توسط ماژول ۲ به صورت خودکار پر می‌شود) -->
   <script type="application/ld+json" id="seo-reviews-video-schema">{}</script>
   <!-- === پایان [SECTION-01: HEAD, SEO META & VIDEO SCHEMA] === -->
@@ -1253,7 +1254,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
        ======================================================================== -->
   <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-lite.js";
 
     /* ======================================================================
        === شروع [MODULE-01: FIREBASE CONFIG, STATE & 3-LANG DICTIONARY] ===
@@ -1517,6 +1518,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     function injectGoogleVideoSchema() {
       const schemaEl = document.getElementById("seo-reviews-video-schema");
       if (!schemaEl) return;
+      if (window.__SSG_CONTEXT__ && window.__SSG_CONTEXT__.lang === state.lang && schemaEl.textContent.trim().length > 20) return;
 
       const topVideos = state.allVideos.slice(0, 30).map((v, idx) => {
         const title = getLocalizedTitle(v.title, `Paradise Wholesale Video #${idx + 1}`);
@@ -1746,7 +1748,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       }
 
       const listEl = document.getElementById("cart-items-list");
-      const suffix = state.lang !== "en" ? `?lang=${state.lang}` : "";
+      const rootUrl = getBaseRootUrl();
+   const catalogHref = window.__SSG_CONTEXT__
+     ? `${rootUrl}${state.lang === "en" ? "" : `${state.lang}/`}`
+     : `${rootUrl}${state.lang !== "en" ? `index.html?lang=${state.lang}` : ""}`;
       if (listEl) {
         if (state.cart.length === 0) {
           listEl.innerHTML = `
@@ -1756,7 +1761,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 ${escapeHtml(t("emptyCartMsg"))}
               </div>
               <a
-                href="index.html${suffix}"
+                href="${escapeHtml(catalogHref)}"
                 style="padding:11px 22px; border-radius:12px; border:1.5px solid var(--gold); background:var(--bg-dark); color:var(--gold); font-size:0.84rem; font-weight:800; text-decoration:none; box-shadow:0 4px 12px rgba(9,13,22,0.18);"
               >
                 ${escapeHtml(t("browseCatalogBtn"))}
@@ -2585,14 +2590,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         btn.classList.toggle("active", btn.getAttribute("data-lang") === state.lang);
       });
 
-      const suffix = state.lang !== "en" ? `?lang=${state.lang}` : "";
-      ["btn-back-catalog", "header-brand-link", "footer-catalog-link"].forEach((id) => {
-        const a = document.getElementById(id);
-        if (a) a.href = `index.html${suffix}`;
-      });
-      const blogA = document.getElementById("footer-blog-link");
-      if (blogA) blogA.href = `blog.html${suffix}`;
-    }
+     const rootUrl = getBaseRootUrl();
+   const suffix = state.lang !== "en" ? `?lang=${state.lang}` : "";
+   const catalogHref = window.__SSG_CONTEXT__
+     ? `${rootUrl}${state.lang === "en" ? "" : `${state.lang}/`}`
+     : `${rootUrl}${state.lang !== "en" ? `index.html${suffix}` : ""}`;
+   const blogHref = window.__SSG_CONTEXT__
+     ? `${rootUrl}${state.lang}/blog/`
+     : `${rootUrl}blog.html${suffix}`;
+   ["btn-back-catalog", "header-brand-link", "footer-catalog-link"].forEach((id) => {
+     const a = document.getElementById(id);
+     if (a) a.href = catalogHref;
+   });
+   const blogA = document.getElementById("footer-blog-link");
+   if (blogA) blogA.href = blogHref;    }
 
     function applyDynamicBrandingAndFooter() {
       const pub = state.publicConfig;
