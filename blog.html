@@ -1576,7 +1576,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     /* ------------------------------------------------------------------------
        D. DYNAMIC HEAD SEO & JSON-LD SCHEMA (Blog, BlogPosting, BreadcrumbList, FAQPage)
        ------------------------------------------------------------------------ */
+  function isStaticSsgSameLang() {
+      return Boolean(window.__SSG_CONTEXT__ && window.__SSG_CONTEXT__.lang === state.lang);
+    }
+
     function updateHreflangLinks(querySuffix = "") {
+      if (isStaticSsgSameLang()) return;
       const base = `${SITE_DOMAIN}/blog.html`;
       const sep = querySuffix ? "&" : "?";
       const cleanUrl = `${base}${querySuffix}`;
@@ -1588,6 +1593,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       document.getElementById("blog-hreflang-default")?.setAttribute("href", cleanUrl);
       document.getElementById("og-url")?.setAttribute("content", cleanUrl);
     }
+
+    function updateSEOAndSchemaForList() {
+      if (isStaticSsgSameLang()) return;
 
     function updateSEOAndSchemaForList() {
       const title = `${bt("heroTitle")} | Paradise Wholesale Clothing Istanbul`;
@@ -1631,6 +1639,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function updateSEOAndSchemaForArticle(article, localizedTitle, faqs = []) {
+      if (isStaticSsgSameLang()) return;
       const slugOrId = encodeURIComponent(article.slug || article.id || "guide");
       const querySuffix = `?slug=${slugOrId}`;
       const articleUrl = `${SITE_DOMAIN}/blog.html${querySuffix}`;
