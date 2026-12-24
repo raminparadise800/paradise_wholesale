@@ -21,7 +21,7 @@ const BUILD_DATE_ISO = new Date().toISOString();
 const BUILD_DATE_SHORT = BUILD_DATE_ISO.slice(0, 10);
 
 /* ----------------------------------------------------------------------------
-   1. HELPERS & FIRESTORE REST PARSER
+   1. HELPERS, SLUG DEDUP & FIRESTORE REST PARSER
    ---------------------------------------------------------------------------- */
 
 function escapeHtml(str) {
@@ -50,6 +50,31 @@ function slugify(text, fallback = "item") {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
   return s || fallback;
+}
+
+function makeUniqueSlug(usedSet, rawSlug, fallbackId = "item", contextLabel = "") {
+  const base = slugify(rawSlug, slugify(fallbackId, "item"));
+  if (!usedSet.has(base)) {
+    usedSet.add(base);
+    return base;
+  }
+
+  const idSuffix = slugify(fallbackId, "");
+  if (idSuffix && !base.endsWith(`-${idSuffix}`)) {
+    const withId = `${base}-${idSuffix}`;
+    if (!usedSet.has(withId)) {
+      usedSet.add(withId);
+      console.warn(`[SSG] Duplicate slug "${base}" resolved to "${withId}" (${contextLabel})`);
+      return withId;
+    }
+  }
+
+  let n = 2;
+  while (usedSet.has(`${base}-${n}`)) n++;
+  const finalSlug = `${base}-${n}`;
+  usedSet.add(finalSlug);
+  console.warn(`[SSG] Duplicate slug "${base}" resolved to "${finalSlug}" (${contextLabel})`);
+  return finalSlug;
 }
 
 function parseFirestoreValue(val) {
@@ -127,12 +152,56 @@ function getLocalizedText(field, lang, fallback = "") {
   return String(field);
 }
 
-function getLocalizedSlug(obj, lang) {
+function getStrictLocalizedText(field, lang, fallback = "") {
+  if (!field) return fallback;
+  if (typeof field === "string") return field;
+  if (typeof field === "object") {
+    return String(field[lang] || "").trim() || fallback;
+  }
+  return String(field);
+}
+
+function getRawSlugCandidate(obj, lang) {
   if (!obj) return "item";
   const fromSlugs = obj.slugs && typeof obj.slugs === "object" ? obj.slugs[lang] || obj.slugs.en : "";
-  if (fromSlugs) return slugify(fromSlugs, obj.id || "item");
+  if (fromSlugs) return fromSlugs;
+  if (obj.slug && lang === "en") return obj.slug;
   const localizedLabel = getLocalizedLabel(obj, lang);
-  return slugify(localizedLabel || obj.id, obj.id || "item");
+  return localizedLabel || obj.slug || obj.id || "item";
+}
+
+function getAvailableArticleLangs(article) {
+  if (!article) return ["en"];
+  const titleObj = article.title;
+  const contentObj = article.content ?? article.body;
+  const excerptObj = article.excerpt;
+
+  if (typeof titleObj === "string") {
+    const explicit = String(article.lang || "en").toLowerCase();
+    return LANGS.includes(explicit) ? [explicit] : ["en"];
+  }
+
+  const contentIsMap = Boolean(contentObj && typeof contentObj === "object");
+  const available = [];
+
+  for (const l of LANGS) {
+    const hasTitle = Boolean(titleObj && typeof titleObj === "object" && String(titleObj[l] || "").trim());
+    const hasBody = contentIsMap
+      ? Boolean(String(contentObj[l] || "").trim())
+      : typeof contentObj === "string"
+        ? Boolean(contentObj.trim()) && l === "en"
+        : false;
+    const hasExcerpt =
+      excerptObj && typeof excerptObj === "object"
+        ? Boolean(String(excerptObj[l] || "").trim())
+        : false;
+
+    if (hasTitle && (hasBody || (!contentIsMap && hasExcerpt))) {
+      available.push(l);
+    }
+  }
+
+  return available.length > 0 ? available : ["en"];
 }
 
 function extractYoutubeId(input) {
@@ -249,7 +318,7 @@ async function loadAllLiveData() {
 }
 
 /* ----------------------------------------------------------------------------
-   3. RELATIVE ASSET REWRITER (WORKS ON CUSTOM DOMAIN & GITHUB.IO)
+   3. RELATIVE ASSET REWRITER & SEO HEAD BUILDER
    ---------------------------------------------------------------------------- */
 
 function rewriteRelativeAssets(html, depth, lang) {
@@ -257,7 +326,8 @@ function rewriteRelativeAssets(html, depth, lang) {
   let out = html;
 
   if (depth > 0) {
-    out = out.replace(/(src|href)=(["'])(ads-tracking\.js(?:\?[^"']*)?|core\.js(?:\?[^"']*)?|style\.css(?:\?[^"']*)?|og-cover\.jpg|favicon\.ico)\2/gi,
+    out = out.replace(
+      /(src|href)=(["'])(ads-tracking\.js(?:\?[^"']*)?|core\.js(?:\?[^"']*)?|style\.css(?:\?[^"']*)?|og-cover\.jpg|favicon\.ico)\2/gi,
       (_, attr, quote, file) => `${attr}=${quote}${prefix}${file}${quote}`
     );
     out = out.replace(/href=(["'])index\.html(\?[^"']*|#[^"']*)?\1/gi, (_, quote, rest = "") => {
@@ -275,11 +345,12 @@ function rewriteRelativeAssets(html, depth, lang) {
 
 function buildSeoHeadBlock({ title, description, canonicalUrl, alternates, ogType = "website", ogImage }) {
   const safeImg = ogImage || `${SITE_DOMAIN}/og-cover.jpg`;
+  const validLangs = LANGS.filter((l) => alternates && alternates[l]);
+  const defaultHref = (alternates && alternates.en) || (validLangs.length ? alternates[validLangs[0]] : canonicalUrl);
+
   const altLinks = [
-    `<link rel="alternate" hreflang="en" id="hreflang-en" href="${escapeHtml(alternates.en)}" />`,
-    `<link rel="alternate" hreflang="it" id="hreflang-it" href="${escapeHtml(alternates.it)}" />`,
-    `<link rel="alternate" hreflang="es" id="hreflang-es" href="${escapeHtml(alternates.es)}" />`,
-    `<link rel="alternate" hreflang="x-default" id="hreflang-default" href="${escapeHtml(alternates.en)}" />`
+    ...validLangs.map((l) => `<link rel="alternate" hreflang="${l}" id="hreflang-${l}" href="${escapeHtml(alternates[l])}" />`),
+    `<link rel="alternate" hreflang="x-default" id="hreflang-default" href="${escapeHtml(defaultHref)}" />`
   ].join("\n  ");
 
   return `<!-- [SSG-SEO-START] -->
@@ -309,17 +380,24 @@ function injectSeoHead(html, seoData) {
     return safeReplace(html, /<!--\s*\[SSG-SEO-START\]\s*-->[\s\S]*?<!--\s*\[SSG-SEO-END\]\s*-->/i, block);
   }
 
-  // Fallback for templates without [SSG-SEO-START] markers (e.g. index.html)
   let out = html;
+  const alts = seoData.alternates || {};
+  const defaultHref = alts.en || Object.values(alts)[0] || seoData.canonicalUrl;
+
   out = safeReplace(out, /<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(seoData.title)}</title>`);
   out = safeReplace(out, /<meta\s+name="description"[^>]*>/i, `<meta name="description" id="seo-desc" content="${escapeHtml(seoData.description)}" />`);
   if (/<link\s+rel="canonical"[^>]*>/i.test(out)) {
     out = safeReplace(out, /<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" id="seo-canonical" href="${escapeHtml(seoData.canonicalUrl)}" />`);
   }
-  out = safeReplace(out, /<link\s+rel="alternate"\s+hreflang="en"[^>]*>/i, `<link rel="alternate" hreflang="en" id="hreflang-en" href="${escapeHtml(seoData.alternates.en)}" />`);
-  out = safeReplace(out, /<link\s+rel="alternate"\s+hreflang="it"[^>]*>/i, `<link rel="alternate" hreflang="it" id="hreflang-it" href="${escapeHtml(seoData.alternates.it)}" />`);
-  out = safeReplace(out, /<link\s+rel="alternate"\s+hreflang="es"[^>]*>/i, `<link rel="alternate" hreflang="es" id="hreflang-es" href="${escapeHtml(seoData.alternates.es)}" />`);
-  out = safeReplace(out, /<link\s+rel="alternate"\s+hreflang="x-default"[^>]*>/i, `<link rel="alternate" hreflang="x-default" id="hreflang-default" href="${escapeHtml(seoData.alternates.en)}" />`);
+  for (const l of LANGS) {
+    const re = new RegExp(`<link\\s+rel="alternate"\\s+hreflang="${l}"[^>]*>`, "i");
+    if (alts[l]) {
+      out = safeReplace(out, re, `<link rel="alternate" hreflang="${l}" id="hreflang-${l}" href="${escapeHtml(alts[l])}" />`);
+    } else {
+      out = safeReplace(out, re, "");
+    }
+  }
+  out = safeReplace(out, /<link\s+rel="alternate"\s+hreflang="x-default"[^>]*>/i, `<link rel="alternate" hreflang="x-default" id="hreflang-default" href="${escapeHtml(defaultHref)}" />`);
   out = safeReplace(out, /<meta\s+property="og:title"[^>]*>/i, `<meta property="og:title" id="og-title" content="${escapeHtml(seoData.title)}" />`);
   out = safeReplace(out, /<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" id="og-desc" content="${escapeHtml(seoData.description)}" />`);
   out = safeReplace(out, /<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" id="og-url" content="${escapeHtml(seoData.canonicalUrl)}" />`);
@@ -336,6 +414,14 @@ function injectJsonLd(html, scriptId, schemaObj) {
     return safeReplace(html, re, `<script type="application/ld+json" id="${scriptId}">${jsonStr}</script>`);
   }
   return safeReplace(html, /<\/head>/i, `  <script type="application/ld+json" id="${scriptId}">${jsonStr}</script>\n</head>`);
+}
+
+function injectSsgContext(html, ctxObj) {
+  return safeReplace(
+    html,
+    /<\/head>/i,
+    `  <script>window.__SSG_CONTEXT__ = ${JSON.stringify(ctxObj)};</script>\n</head>`
+  );
 }
 
 /* ----------------------------------------------------------------------------
@@ -359,7 +445,7 @@ function analyzeProductStats(products) {
   };
 }
 
-function buildCatalogPageSeo({ lang, level, dept, sub, leaf, products, childItems, canonicalUrl }) {
+function buildCatalogPageSeo({ lang, level, dept, sub, leaf, products, childItems }) {
   const stats = analyzeProductStats(products);
   const deptName = dept ? getLocalizedLabel(dept, lang) : "";
   const subName = sub ? getLocalizedLabel(sub, lang) : "";
@@ -419,7 +505,6 @@ function buildCatalogPageSeo({ lang, level, dept, sub, leaf, products, childItem
     return homeSeo[lang];
   }
 
-  // Unique templates per language for Dept, Category, and Leaf pages
   const templates = {
     en: {
       title: customTitle || `Wholesale ${fullLabel} from Turkey (${countPhrase}) | Paradise Istanbul`,
@@ -508,7 +593,6 @@ function renderStaticProductCardsHtml(products, lang) {
   return products
     .slice(0, 16)
     .map((p) => {
-      // Strictly brand-safe publicTitle only (never brandTitle / detectedBrand)
       const sku = escapeHtml(p.sku || p.id || "PRD");
       const title = escapeHtml(getLocalizedText(p.publicTitle, lang, `Wholesale Apparel ${sku}`));
       const price = Number(p.unitPrice || 0);
@@ -600,7 +684,8 @@ function renderCatalogHtml({
   categoryCardsHtml,
   productCardsHtml,
   products,
-  isHome
+  isHome,
+  ssgContext
 }) {
   let html = rewriteRelativeAssets(templateHtml, depth, lang);
   html = injectSeoHead(html, {
@@ -612,11 +697,16 @@ function renderCatalogHtml({
     ogImage
   });
 
-  // Update visible H1 and subtitle
+  html = injectSsgContext(html, {
+    ...ssgContext,
+    lang,
+    canonicalUrl,
+    alternates
+  });
+
   html = safeReplace(html, /(<h1[^>]*id=["']view-context-heading["'][^>]*>)[\s\S]*?(<\/h1>)/i, `<h1 class="view-context-heading" id="view-context-heading">${escapeHtml(seo.h1)}</h1>`);
   html = safeReplace(html, /(<p[^>]*id=["']view-context-subtitle["'][^>]*>)[\s\S]*?(<\/p>)/i, `<p class="view-context-subtitle" id="view-context-subtitle">${escapeHtml(seo.subtitle)}</p>`);
 
-  // Pre-render static category cards or product cards for instant Googlebot indexing
   if (categoryCardsHtml) {
     html = safeReplace(
       html,
@@ -632,12 +722,10 @@ function renderCatalogHtml({
     );
   }
 
-  // Inject unique category-specific B2B SEO copy block before footer (non-home pages)
   if (!isHome && seo.seoCopyHtml) {
     html = safeReplace(html, /(<footer\b)/i, `${seo.seoCopyHtml}\n<footer`);
   }
 
-  // Inject structured JSON-LD
   const schema = buildCatalogSchema({
     canonicalUrl,
     title: seo.title,
@@ -677,19 +765,13 @@ function renderReviewsPageHtml({ templateHtml, lang, depth, canonicalUrl, altern
     ogImage: `${SITE_DOMAIN}/og-cover.jpg`
   });
 
-  // Inject SSG context so reviews.html locks to this URL's language automatically
-  html = safeReplace(
-    html,
-    /<\/head>/i,
-    `  <script>window.__SSG_CONTEXT__ = ${JSON.stringify({ lang, page: "reviews" })};</script>\n</head>`
-  );
+  html = injectSsgContext(html, { lang, page: "reviews", canonicalUrl, alternates });
   html = safeReplace(
     html,
     /const urlLang = \(params\.get\("lang"\) \|\| ""\)\.toLowerCase\(\);/,
     `const urlLang = (params.get("lang") || (window.__SSG_CONTEXT__ && window.__SSG_CONTEXT__.lang) || "").toLowerCase();`
   );
 
-  // Inject VideoObject JSON-LD
   const videoSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -720,7 +802,7 @@ function renderReviewsPageHtml({ templateHtml, lang, depth, canonicalUrl, altern
   return html;
 }
 
-function renderBlogListHtml({ templateHtml, lang, depth, canonicalUrl, alternates, blogs }) {
+function renderBlogListHtml({ templateHtml, lang, depth, canonicalUrl, alternates, blogRecords }) {
   const metaByLang = {
     en: {
       title: "Wholesale Fashion & Textile Export Blog | Paradise Wholesale Istanbul",
@@ -746,28 +828,25 @@ function renderBlogListHtml({ templateHtml, lang, depth, canonicalUrl, alternate
     ogImage: `${SITE_DOMAIN}/og-cover.jpg`
   });
 
-  html = safeReplace(
-    html,
-    /<\/head>/i,
-    `  <script>window.__SSG_CONTEXT__ = ${JSON.stringify({ lang, page: "blog_list" })};</script>\n</head>`
-  );
+  html = injectSsgContext(html, { lang, page: "blog_list", canonicalUrl, alternates });
   html = safeReplace(
     html,
     /const urlLang = \(params\.get\("lang"\) \|\| ""\)\.toLowerCase\(\);/,
     `const urlLang = (params.get("lang") || (window.__SSG_CONTEXT__ && window.__SSG_CONTEXT__.lang) || "").toLowerCase();`
   );
 
-  // Pre-render static article cards inside #blog-list-container for Googlebot
-  if (blogs.length > 0) {
+  const langBlogs = blogRecords.filter((rec) => rec.availableLangs.includes(lang));
+  if (langBlogs.length > 0) {
     const readLabel = lang === "it" ? "Leggi l'Articolo →" : lang === "es" ? "Leer Artículo →" : "Read Full Article →";
     const cardsHtml = `
       <div class="blog-grid">
-        ${blogs
-          .map((art) => {
-            const slug = getLocalizedSlug(art, lang);
+        ${langBlogs
+          .map((rec) => {
+            const art = rec.article;
+            const slug = rec.slugs[lang];
             const href = `${SITE_DOMAIN}/${lang}/blog/${slug}/`;
-            const title = getLocalizedText(art.title, lang, "Wholesale Guide");
-            const excerpt = getLocalizedText(art.excerpt, lang, "");
+            const title = getStrictLocalizedText(art.title, lang, getLocalizedText(art.title, lang, "Wholesale Guide"));
+            const excerpt = getStrictLocalizedText(art.excerpt, lang, "");
             const img = art.coverImage || art.imageUrl || `${SITE_DOMAIN}/og-cover.jpg`;
             return `
               <article class="blog-card">
@@ -816,12 +895,19 @@ function renderBlogListHtml({ templateHtml, lang, depth, canonicalUrl, alternate
   return html;
 }
 
-function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, alternates, article }) {
-  const title = getLocalizedText(article.title, lang, "Wholesale Buying Guide");
-  const desc = getLocalizedText(article.metaDescription, lang, getLocalizedText(article.excerpt, lang, title));
-  const contentHtml = getLocalizedText(article.content, lang, getLocalizedText(article.body, lang, `<p>${escapeHtml(desc)}</p>`));
+function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, alternates, article, slug }) {
+  const title = getStrictLocalizedText(article.title, lang, getLocalizedText(article.title, lang, "Wholesale Buying Guide"));
+  const desc = getStrictLocalizedText(
+    article.metaDescription,
+    lang,
+    getStrictLocalizedText(article.excerpt, lang, title)
+  );
+  const rawBody = getStrictLocalizedText(
+    article.content,
+    lang,
+    getStrictLocalizedText(article.body, lang, `<p>${escapeHtml(desc)}</p>`)
+  );
   const coverImg = article.coverImage || article.imageUrl || `${SITE_DOMAIN}/og-cover.jpg`;
-  const slug = getLocalizedSlug(article, lang);
 
   let html = rewriteRelativeAssets(templateHtml, depth, lang);
   html = injectSeoHead(html, {
@@ -833,12 +919,13 @@ function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, 
     ogImage: coverImg
   });
 
-  // Pass SSG lang + slug to blog.html script so client hydration loads this exact article
-  html = safeReplace(
-    html,
-    /<\/head>/i,
-    `  <script>window.__SSG_CONTEXT__ = ${JSON.stringify({ lang, page: "blog_article", slug: article.id || slug })};</script>\n</head>`
-  );
+  html = injectSsgContext(html, {
+    lang,
+    page: "blog_article",
+    slug: article.id || slug,
+    canonicalUrl,
+    alternates
+  });
   html = safeReplace(
     html,
     /const urlLang = \(params\.get\("lang"\) \|\| ""\)\.toLowerCase\(\);/,
@@ -850,12 +937,11 @@ function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, 
     `const slugOrId = params.get("slug") || params.get("id") || (window.__SSG_CONTEXT__ && window.__SSG_CONTEXT__.slug) || window.location.hash.replace(/^#/, "");`
   );
 
-  // Pre-render the visible article view in static HTML for Googlebot
   html = safeReplace(html, /<div id="blog-list-view">/i, `<div id="blog-list-view" style="display: none;">`);
   html = safeReplace(html, /<div id="blog-article-view" style="display: none;">/i, `<div id="blog-article-view" style="display: block;">`);
   html = safeReplace(html, /<h1 id="article-main-title"[^>]*>[\s\S]*?<\/h1>/i, `<h1 id="article-main-title" class="section-title" style="color:#ffffff; font-size:clamp(1.7rem, 3.4vw, 2.6rem); max-width:920px;">${escapeHtml(title)}</h1>`);
   html = safeReplace(html, /<span id="article-breadcrumb-title"[^>]*>[\s\S]*?<\/span>/i, `<span id="article-breadcrumb-title" style="color:#ffffff;">${escapeHtml(title)}</span>`);
-  html = safeReplace(html, /<div class="article-prose" id="article-content-body">[\s\S]*?<\/div>/i, `<div class="article-prose" id="article-content-body">${contentHtml}</div>`);
+  html = safeReplace(html, /<div class="article-prose" id="article-content-body">[\s\S]*?<\/div>/i, `<div class="article-prose" id="article-content-body">${rawBody}</div>`);
 
   const graph = [
     {
@@ -881,10 +967,9 @@ function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, 
     }
   ];
 
-  // Optional Article FAQs
-  const rawFaqs = Array.isArray(article.faqs) ? article.faqs : article.faqs?.[lang] || article.faqs?.en || [];
+  const rawFaqs = Array.isArray(article.faqs) ? article.faqs : article.faqs?.[lang] || [];
   const validFaqs = (Array.isArray(rawFaqs) ? rawFaqs : [])
-    .map((f) => ({ q: getLocalizedText(f.question || f.q, lang), a: getLocalizedText(f.answer || f.a, lang) }))
+    .map((f) => ({ q: getStrictLocalizedText(f.question || f.q, lang), a: getStrictLocalizedText(f.answer || f.a, lang) }))
     .filter((f) => f.q && f.a);
   if (validFaqs.length > 0) {
     graph.push({
@@ -902,20 +987,21 @@ function renderSingleBlogArticleHtml({ templateHtml, lang, depth, canonicalUrl, 
 }
 
 /* ----------------------------------------------------------------------------
-   6. SITEMAP.XML GENERATOR (WITH MULTILINGUAL HREFLANG)
+   6. SITEMAP.XML GENERATOR (DYNAMIC HREFLANG ONLY FOR REAL LANGUAGES)
    ---------------------------------------------------------------------------- */
 
 function generateSitemapXml(entries) {
   const urlsXml = entries
     .map((entry) => {
-      const altTags = entry.alternates
-        ? [
-            `    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(entry.alternates.en)}" />`,
-            `    <xhtml:link rel="alternate" hreflang="it" href="${escapeXml(entry.alternates.it)}" />`,
-            `    <xhtml:link rel="alternate" hreflang="es" href="${escapeXml(entry.alternates.es)}" />`,
-            `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(entry.alternates.en)}" />`
-          ].join("\n")
-        : "";
+      let altTags = "";
+      if (entry.alternates) {
+        const validLangs = LANGS.filter((l) => entry.alternates[l]);
+        const defaultHref = entry.alternates.en || (validLangs.length ? entry.alternates[validLangs[0]] : entry.loc);
+        altTags = [
+          ...validLangs.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${escapeXml(entry.alternates[l])}" />`),
+          `    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(defaultHref)}" />`
+        ].join("\n");
+      }
       return `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
     <lastmod>${escapeXml(entry.lastmod || BUILD_DATE_SHORT)}</lastmod>
@@ -954,7 +1040,6 @@ function copyRootStaticAssets() {
     }
   }
 
-  // Patch dist/core.js so internal Reviews/Blog links work from nested /en/men/... paths
   const distCorePath = path.join(DIST_DIR, "core.js");
   if (fs.existsSync(distCorePath)) {
     let coreCode = fs.readFileSync(distCorePath, "utf8");
@@ -973,7 +1058,91 @@ function copyRootStaticAssets() {
 }
 
 /* ----------------------------------------------------------------------------
-   8. MAIN BUILD ORCHESTRATOR
+   8. PRE-COMPUTE GUARANTEED-UNIQUE SLUGS (ANTI-COLLISION)
+   ---------------------------------------------------------------------------- */
+
+function buildUniqueTaxonomyPlan(taxonomy, allProducts) {
+  const usedDeptSlugs = {
+    en: new Set(["reviews", "blog", "en", "it", "es"]),
+    it: new Set(["reviews", "blog", "en", "it", "es"]),
+    es: new Set(["reviews", "blog", "en", "it", "es"])
+  };
+
+  return taxonomy.map((dept) => {
+    const deptProducts = allProducts.filter((p) => p.department === dept.id);
+    const deptSlugs = {};
+    for (const l of LANGS) {
+      deptSlugs[l] = makeUniqueSlug(usedDeptSlugs[l], getRawSlugCandidate(dept, l), dept.id, `dept:${l}`);
+    }
+
+    const usedSubSlugs = { en: new Set(), it: new Set(), es: new Set() };
+    const activeSubs = (dept.subcategories || [])
+      .filter((sc) => sc && !sc.hidden)
+      .map((sub) => {
+        const subProducts = deptProducts.filter((p) => p.subcategory === sub.id);
+        const subSlugs = {};
+        for (const l of LANGS) {
+          subSlugs[l] = makeUniqueSlug(usedSubSlugs[l], getRawSlugCandidate(sub, l), sub.id, `sub:${dept.id}:${l}`);
+        }
+
+        const usedLeafSlugs = { en: new Set(), it: new Set(), es: new Set() };
+        const activeLeaves = (sub.leaves || [])
+          .filter((lf) => {
+            if (!lf || lf.hidden) return false;
+            const lfId = String(lf.id || "").toLowerCase();
+            const lfEn = String(lf.labelEn || "").toLowerCase();
+            const count = subProducts.filter((p) => {
+              const pLeaf = String(p.leafSub || "").toLowerCase();
+              return pLeaf === lfId || (lfEn && pLeaf === lfEn);
+            }).length;
+            return count > 0;
+          })
+          .map((leaf) => {
+            const lfId = String(leaf.id || "").toLowerCase();
+            const lfEn = String(leaf.labelEn || "").toLowerCase();
+            const leafProducts = subProducts.filter((p) => {
+              const pLeaf = String(p.leafSub || "").toLowerCase();
+              return pLeaf === lfId || (lfEn && pLeaf === lfEn);
+            });
+            const leafSlugs = {};
+            for (const l of LANGS) {
+              leafSlugs[l] = makeUniqueSlug(
+                usedLeafSlugs[l],
+                getRawSlugCandidate(leaf, l),
+                leaf.id,
+                `leaf:${dept.id}/${sub.id}:${l}`
+              );
+            }
+            return { leaf, leafSlugs, leafProducts };
+          });
+
+        return { sub, subSlugs, subProducts, activeLeaves };
+      });
+
+    return { dept, deptSlugs, deptProducts, activeSubs };
+  });
+}
+
+function buildUniqueBlogPlan(blogs) {
+  const usedBlogSlugs = { en: new Set(), it: new Set(), es: new Set() };
+
+  return blogs.map((article) => {
+    const availableLangs = getAvailableArticleLangs(article);
+    const slugs = {};
+    for (const l of availableLangs) {
+      slugs[l] = makeUniqueSlug(
+        usedBlogSlugs[l],
+        getRawSlugCandidate(article, l),
+        article.id || "guide",
+        `blog:${l}`
+      );
+    }
+    return { article, availableLangs, slugs };
+  });
+}
+
+/* ----------------------------------------------------------------------------
+   9. MAIN BUILD ORCHESTRATOR
    ---------------------------------------------------------------------------- */
 
 async function main() {
@@ -988,6 +1157,9 @@ async function main() {
   const blogTemplate = fs.readFileSync(path.join(ROOT_DIR, "blog.html"), "utf8");
 
   const { taxonomy, allProducts, blogs, videos } = await loadAllLiveData();
+  const taxonomyPlan = buildUniqueTaxonomyPlan(taxonomy, allProducts);
+  const blogPlan = buildUniqueBlogPlan(blogs);
+
   const sitemapEntries = [];
   let pagesBuilt = 0;
 
@@ -1003,14 +1175,17 @@ async function main() {
       lang,
       level: "home",
       products: allProducts,
-      childItems: taxonomy,
-      canonicalUrl: homeAlternates[lang]
+      childItems: taxonomy
     });
     const deptCardsHtml = renderStaticCategoryCardsHtml(
-      taxonomy,
+      taxonomyPlan.map((d) => d.dept),
       lang,
-      (d) => `${SITE_DOMAIN}/${lang}/${getLocalizedSlug(d, lang)}/`
+      (d) => {
+        const plan = taxonomyPlan.find((x) => x.dept.id === d.id);
+        return `${SITE_DOMAIN}/${lang}/${plan.deptSlugs[lang]}/`;
+      }
     );
+
     const homeHtml = renderCatalogHtml({
       templateHtml: indexTemplate,
       lang,
@@ -1023,13 +1198,13 @@ async function main() {
       categoryCardsHtml: deptCardsHtml,
       productCardsHtml: "",
       products: allProducts,
-      isHome: true
+      isHome: true,
+      ssgContext: { page: "home" }
     });
 
     if (lang === "en") {
       writePageFile("index.html", homeHtml);
       pagesBuilt++;
-      // Also create /en/index.html (canonical -> /) so /en/ never 404s
       const enSubHtml = renderCatalogHtml({
         templateHtml: indexTemplate,
         lang: "en",
@@ -1042,7 +1217,8 @@ async function main() {
         categoryCardsHtml: deptCardsHtml,
         productCardsHtml: "",
         products: allProducts,
-        isHome: true
+        isHome: true,
+        ssgContext: { page: "home" }
       });
       writePageFile("en/index.html", enSubHtml);
       pagesBuilt++;
@@ -1060,31 +1236,29 @@ async function main() {
   }
 
   // --- B. DEPARTMENT, CATEGORY & LEAF PAGES ---
-  for (const dept of taxonomy) {
-    const deptProducts = allProducts.filter((p) => p.department === dept.id);
-    const activeSubs = (dept.subcategories || []).filter((sc) => sc && !sc.hidden);
-
+  for (const { dept, deptSlugs, deptProducts, activeSubs } of taxonomyPlan) {
     const deptAlternates = {
-      en: `${SITE_DOMAIN}/en/${getLocalizedSlug(dept, "en")}/`,
-      it: `${SITE_DOMAIN}/it/${getLocalizedSlug(dept, "it")}/`,
-      es: `${SITE_DOMAIN}/es/${getLocalizedSlug(dept, "es")}/`
+      en: `${SITE_DOMAIN}/en/${deptSlugs.en}/`,
+      it: `${SITE_DOMAIN}/it/${deptSlugs.it}/`,
+      es: `${SITE_DOMAIN}/es/${deptSlugs.es}/`
     };
 
     for (const lang of LANGS) {
-      const deptSlug = getLocalizedSlug(dept, lang);
       const seo = buildCatalogPageSeo({
         lang,
         level: "dept",
         dept,
         products: deptProducts,
-        childItems: activeSubs,
-        canonicalUrl: deptAlternates[lang]
+        childItems: activeSubs.map((s) => s.sub)
       });
 
       const subCardsHtml = renderStaticCategoryCardsHtml(
-        activeSubs,
+        activeSubs.map((s) => s.sub),
         lang,
-        (sc) => `${SITE_DOMAIN}/${lang}/${deptSlug}/${getLocalizedSlug(sc, lang)}/`
+        (sc) => {
+          const sPlan = activeSubs.find((x) => x.sub.id === sc.id);
+          return `${SITE_DOMAIN}/${lang}/${deptSlugs[lang]}/${sPlan.subSlugs[lang]}/`;
+        }
       );
 
       const deptHtml = renderCatalogHtml({
@@ -1102,10 +1276,11 @@ async function main() {
         categoryCardsHtml: subCardsHtml,
         productCardsHtml: activeSubs.length === 0 ? renderStaticProductCardsHtml(deptProducts, lang) : "",
         products: deptProducts,
-        isHome: false
+        isHome: false,
+        ssgContext: { page: "dept", deptId: dept.id }
       });
 
-      writePageFile(`${lang}/${deptSlug}/index.html`, deptHtml);
+      writePageFile(`${lang}/${deptSlugs[lang]}/index.html`, deptHtml);
       pagesBuilt++;
 
       sitemapEntries.push({
@@ -1116,37 +1291,21 @@ async function main() {
       });
     }
 
-    // Categories under Department
-    for (const sub of activeSubs) {
-      const subProducts = deptProducts.filter((p) => p.subcategory === sub.id);
-      const activeLeaves = (sub.leaves || []).filter((lf) => {
-        if (!lf || lf.hidden) return false;
-        const lfId = String(lf.id || "").toLowerCase();
-        const lfEn = String(lf.labelEn || "").toLowerCase();
-        const count = subProducts.filter((p) => {
-          const pLeaf = String(p.leafSub || "").toLowerCase();
-          return pLeaf === lfId || (lfEn && pLeaf === lfEn);
-        }).length;
-        return count > 0; // Anti-thin-page: only build leaves that actually have active products
-      });
-
+    for (const { sub, subSlugs, subProducts, activeLeaves } of activeSubs) {
       const subAlternates = {
-        en: `${SITE_DOMAIN}/en/${getLocalizedSlug(dept, "en")}/${getLocalizedSlug(sub, "en")}/`,
-        it: `${SITE_DOMAIN}/it/${getLocalizedSlug(dept, "it")}/${getLocalizedSlug(sub, "it")}/`,
-        es: `${SITE_DOMAIN}/es/${getLocalizedSlug(dept, "es")}/${getLocalizedSlug(sub, "es")}/`
+        en: `${SITE_DOMAIN}/en/${deptSlugs.en}/${subSlugs.en}/`,
+        it: `${SITE_DOMAIN}/it/${deptSlugs.it}/${subSlugs.it}/`,
+        es: `${SITE_DOMAIN}/es/${deptSlugs.es}/${subSlugs.es}/`
       };
 
       for (const lang of LANGS) {
-        const deptSlug = getLocalizedSlug(dept, lang);
-        const subSlug = getLocalizedSlug(sub, lang);
         const seo = buildCatalogPageSeo({
           lang,
           level: "sub",
           dept,
           sub,
           products: subProducts,
-          childItems: activeLeaves,
-          canonicalUrl: subAlternates[lang]
+          childItems: activeLeaves.map((l) => l.leaf)
         });
 
         const subHtml = renderCatalogHtml({
@@ -1165,10 +1324,11 @@ async function main() {
           categoryCardsHtml: "",
           productCardsHtml: renderStaticProductCardsHtml(subProducts, lang),
           products: subProducts,
-          isHome: false
+          isHome: false,
+          ssgContext: { page: "sub", deptId: dept.id, subId: sub.id }
         });
 
-        writePageFile(`${lang}/${deptSlug}/${subSlug}/index.html`, subHtml);
+        writePageFile(`${lang}/${deptSlugs[lang]}/${subSlugs[lang]}/index.html`, subHtml);
         pagesBuilt++;
 
         sitemapEntries.push({
@@ -1179,25 +1339,14 @@ async function main() {
         });
       }
 
-      // Non-empty Leaf Sub-styles
-      for (const leaf of activeLeaves) {
-        const lfId = String(leaf.id || "").toLowerCase();
-        const lfEn = String(leaf.labelEn || "").toLowerCase();
-        const leafProducts = subProducts.filter((p) => {
-          const pLeaf = String(p.leafSub || "").toLowerCase();
-          return pLeaf === lfId || (lfEn && pLeaf === lfEn);
-        });
-
+      for (const { leaf, leafSlugs, leafProducts } of activeLeaves) {
         const leafAlternates = {
-          en: `${SITE_DOMAIN}/en/${getLocalizedSlug(dept, "en")}/${getLocalizedSlug(sub, "en")}/${getLocalizedSlug(leaf, "en")}/`,
-          it: `${SITE_DOMAIN}/it/${getLocalizedSlug(dept, "it")}/${getLocalizedSlug(sub, "it")}/${getLocalizedSlug(leaf, "it")}/`,
-          es: `${SITE_DOMAIN}/es/${getLocalizedSlug(dept, "es")}/${getLocalizedSlug(sub, "es")}/${getLocalizedSlug(leaf, "es")}/`
+          en: `${SITE_DOMAIN}/en/${deptSlugs.en}/${subSlugs.en}/${leafSlugs.en}/`,
+          it: `${SITE_DOMAIN}/it/${deptSlugs.it}/${subSlugs.it}/${leafSlugs.it}/`,
+          es: `${SITE_DOMAIN}/es/${deptSlugs.es}/${subSlugs.es}/${leafSlugs.es}/`
         };
 
         for (const lang of LANGS) {
-          const deptSlug = getLocalizedSlug(dept, lang);
-          const subSlug = getLocalizedSlug(sub, lang);
-          const leafSlug = getLocalizedSlug(leaf, lang);
           const seo = buildCatalogPageSeo({
             lang,
             level: "leaf",
@@ -1205,8 +1354,7 @@ async function main() {
             sub,
             leaf,
             products: leafProducts,
-            childItems: [],
-            canonicalUrl: leafAlternates[lang]
+            childItems: []
           });
 
           const leafHtml = renderCatalogHtml({
@@ -1226,10 +1374,11 @@ async function main() {
             categoryCardsHtml: "",
             productCardsHtml: renderStaticProductCardsHtml(leafProducts, lang),
             products: leafProducts,
-            isHome: false
+            isHome: false,
+            ssgContext: { page: "leaf", deptId: dept.id, subId: sub.id, leafId: leaf.id }
           });
 
-          writePageFile(`${lang}/${deptSlug}/${subSlug}/${leafSlug}/index.html`, leafHtml);
+          writePageFile(`${lang}/${deptSlugs[lang]}/${subSlugs[lang]}/${leafSlugs[lang]}/index.html`, leafHtml);
           pagesBuilt++;
 
           sitemapEntries.push({
@@ -1269,7 +1418,6 @@ async function main() {
       priority: "0.8"
     });
   }
-  // Keep root reviews.html canonicalized to /en/reviews/
   writePageFile(
     "reviews.html",
     renderReviewsPageHtml({
@@ -1282,7 +1430,7 @@ async function main() {
     })
   );
 
-  // --- D. BLOG LIST & SINGLE ARTICLES ---
+  // --- D. BLOG LIST & SINGLE ARTICLES (ONLY REAL TRANSLATED LANGUAGES) ---
   const blogAlternates = {
     en: `${SITE_DOMAIN}/en/blog/`,
     it: `${SITE_DOMAIN}/it/blog/`,
@@ -1296,7 +1444,7 @@ async function main() {
       depth: 2,
       canonicalUrl: blogAlternates[lang],
       alternates: blogAlternates,
-      blogs
+      blogRecords: blogPlan
     });
     writePageFile(`${lang}/blog/index.html`, bListHtml);
     pagesBuilt++;
@@ -1308,7 +1456,6 @@ async function main() {
       priority: "0.8"
     });
   }
-  // Keep root blog.html canonicalized to /en/blog/
   writePageFile(
     "blog.html",
     renderBlogListHtml({
@@ -1317,32 +1464,31 @@ async function main() {
       depth: 0,
       canonicalUrl: blogAlternates.en,
       alternates: blogAlternates,
-      blogs
+      blogRecords: blogPlan
     })
   );
 
-  for (const article of blogs) {
-    const artAlternates = {
-      en: `${SITE_DOMAIN}/en/blog/${getLocalizedSlug(article, "en")}/`,
-      it: `${SITE_DOMAIN}/it/blog/${getLocalizedSlug(article, "it")}/`,
-      es: `${SITE_DOMAIN}/es/blog/${getLocalizedSlug(article, "es")}/`
-    };
+  for (const { article, availableLangs, slugs } of blogPlan) {
+    const artAlternates = {};
+    for (const l of availableLangs) {
+      artAlternates[l] = `${SITE_DOMAIN}/${l}/blog/${slugs[l]}/`;
+    }
 
-    for (const lang of LANGS) {
-      const slug = getLocalizedSlug(article, lang);
+    for (const l of availableLangs) {
       const artHtml = renderSingleBlogArticleHtml({
         templateHtml: blogTemplate,
-        lang,
+        lang: l,
         depth: 3,
-        canonicalUrl: artAlternates[lang],
+        canonicalUrl: artAlternates[l],
         alternates: artAlternates,
-        article
+        article,
+        slug: slugs[l]
       });
-      writePageFile(`${lang}/blog/${slug}/index.html`, artHtml);
+      writePageFile(`${l}/blog/${slugs[l]}/index.html`, artHtml);
       pagesBuilt++;
 
       sitemapEntries.push({
-        loc: artAlternates[lang],
+        loc: artAlternates[l],
         alternates: artAlternates,
         lastmod: (article.updatedAtIso || article.createdAtIso || BUILD_DATE_ISO).slice(0, 10),
         changefreq: "monthly",
