@@ -1972,7 +1972,7 @@ export function renderVisualCategoryCards() {
           <a href="${escapeHtml(buildShareableUrl({ dept: d.id, cat: "", sub: "", price: null }))}"
              class="visual-cat-card"
              data-select-dept="${escapeHtml(d.id)}">
-            <img src="${img}" alt="${title}" ${prioAttr} />
+         <img src="${img}" alt="${title}" width="400" height="500" decoding="async" ${prioAttr} />
             <div class="visual-cat-overlay">
               <div class="visual-cat-name">${title}</div>
               <div class="visual-cat-meta">
@@ -2008,7 +2008,7 @@ export function renderVisualCategoryCards() {
           <a href="${escapeHtml(buildShareableUrl({ dept: coreState.dept, cat: sc.id, sub: "", price: null }))}"
              class="visual-cat-card"
              data-select-cat="${escapeHtml(sc.id)}">
-            <img src="${img}" alt="${title}" ${prioAttr} />
+           <img src="${img}" alt="${title}" width="400" height="500" decoding="async" ${prioAttr} />
             <div class="visual-cat-overlay">
               <div class="visual-cat-name">${title}</div>
               <div class="visual-cat-meta">
