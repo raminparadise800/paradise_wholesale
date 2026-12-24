@@ -1190,7 +1190,15 @@ export function updateDynamicSeoTags() {
       ? "Paradise Wholesale Clothing Istanbul: Proveedor directo de ropa turca de lujo y calidad premium. Paquetes serie directos mayorista y carga aérea exprés en 3–5 días."
       : `Compre ${hierarchyLabel} al por mayor en paquetes serie directo desde Estambul, Turquía. Precios mayorista y envío exprés en 3-5 días.`
   };
-
+const ssgCtx = window.__SSG_CONTEXT__;
+  if (ssgCtx && ssgCtx.lang === coreState.lang && !window.location.search) {
+    const isExactSsgPage =
+      (ssgCtx.page === "home" && isRootHomeStage()) ||
+      (ssgCtx.page === "dept" && deptObj?.id === ssgCtx.deptId && !subObj && !leafObj) ||
+      (ssgCtx.page === "sub" && deptObj?.id === ssgCtx.deptId && subObj?.id === ssgCtx.subId && !leafObj) ||
+      (ssgCtx.page === "leaf" && deptObj?.id === ssgCtx.deptId && subObj?.id === ssgCtx.subId && leafObj?.id === ssgCtx.leafId);
+    if (isExactSsgPage) return;
+  }
   const pageTitle = seoTitleByLang[coreState.lang] || seoTitleByLang.en;
   const pageDesc = seoDescByLang[coreState.lang] || seoDescByLang.en;
   const canonicalUrl = buildShareableUrl();
