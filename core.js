@@ -25,7 +25,7 @@ import {
   orderBy,
   limit,
   serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-lite.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCQyBszaUZ4FJX2OJw4YrcLMwUbk2BtxL4",
