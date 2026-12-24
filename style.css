@@ -2022,3 +2022,10 @@ ol {
     transform: none !important;
   }
 }
+/* Reserve vertical space before catalog hydration to eliminate footer CLS */
+#visual-categories-grid {
+  min-height: 520px;
+}
+main {
+  min-height: 75vh;
+}
