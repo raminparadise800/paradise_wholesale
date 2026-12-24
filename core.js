@@ -1032,6 +1032,16 @@ export function resolveCurrentRouteFromUrl() {
   coreState.sub = params.get("sub") || "";
   coreState.price = params.get("price") ? parseFloat(params.get("price")) : null;
   coreState.searchQuery = params.get("q") || "";
+   const ssgCtx = window.__SSG_CONTEXT__;
+  if (ssgCtx && !params.get("dept") && !params.get("cat") && !params.get("sub") && !params.get("q") && !params.get("product")) {
+    if (!langParam && ["en", "it", "es"].includes(ssgCtx.lang)) {
+      coreState.lang = ssgCtx.lang;
+      localStorage.setItem("paradise_lang", coreState.lang);
+    }
+    if (ssgCtx.deptId) coreState.dept = ssgCtx.deptId;
+    if (ssgCtx.subId) coreState.cat = ssgCtx.subId;
+    if (ssgCtx.leafId) coreState.sub = ssgCtx.leafId;
+  }
 
   if (!coreState.dept && langFromPath && pathSegments.length >= 2 && pathSegments[1] !== "product" && pathSegments[1] !== "blog") {
     const segDept = pathSegments[1].toLowerCase();
@@ -1112,7 +1122,21 @@ export function buildShareableUrl(overrides = {}) {
 
   return url.toString();
 }
-
+function isExactActiveSsgContext() {
+  const ssgCtx = window.__SSG_CONTEXT__;
+  if (!ssgCtx || ssgCtx.lang !== coreState.lang) return false;
+  if (coreState.price !== null || coreState.searchQuery || coreState.activeProductSku) return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("dept") || params.has("cat") || params.has("sub") || params.has("price") || params.has("q") || params.has("product")) {
+    return false;
+  }
+  return (
+    (ssgCtx.page === "home" && isRootHomeStage()) ||
+    (ssgCtx.page === "dept" && coreState.dept === ssgCtx.deptId && !coreState.cat && !coreState.sub) ||
+    (ssgCtx.page === "sub" && coreState.dept === ssgCtx.deptId && coreState.cat === ssgCtx.subId && !coreState.sub) ||
+    (ssgCtx.page === "leaf" && coreState.dept === ssgCtx.deptId && coreState.cat === ssgCtx.subId && coreState.sub === ssgCtx.leafId)
+  );
+}
 export function syncBrowserHistoryState() {
   const isSearchPage =
     document.body?.dataset?.page === "search" ||
@@ -1132,7 +1156,10 @@ export function syncBrowserHistoryState() {
     } catch (e) {}
     return;
   }
-
+if (isExactActiveSsgContext()) {
+    updateDynamicSeoTags();
+    return;
+  }
   const newUrl = buildShareableUrl();
   try {
     const parsed = new URL(newUrl);
@@ -1142,6 +1169,7 @@ export function syncBrowserHistoryState() {
 }
 
 export function updateDynamicSeoTags() {
+   if (isExactActiveSsgContext()) return;
   const deptObj = coreState.taxonomy.find((d) => d.id === coreState.dept);
   const subObj = (deptObj?.subcategories || []).find((s) => s.id === coreState.cat);
   const leafObj = (subObj?.leaves || []).find((l) => l.id === coreState.sub);
@@ -1190,15 +1218,6 @@ export function updateDynamicSeoTags() {
       ? "Paradise Wholesale Clothing Istanbul: Proveedor directo de ropa turca de lujo y calidad premium. Paquetes serie directos mayorista y carga aérea exprés en 3–5 días."
       : `Compre ${hierarchyLabel} al por mayor en paquetes serie directo desde Estambul, Turquía. Precios mayorista y envío exprés en 3-5 días.`
   };
-const ssgCtx = window.__SSG_CONTEXT__;
-  if (ssgCtx && ssgCtx.lang === coreState.lang && !window.location.search) {
-    const isExactSsgPage =
-      (ssgCtx.page === "home" && isRootHomeStage()) ||
-      (ssgCtx.page === "dept" && deptObj?.id === ssgCtx.deptId && !subObj && !leafObj) ||
-      (ssgCtx.page === "sub" && deptObj?.id === ssgCtx.deptId && subObj?.id === ssgCtx.subId && !leafObj) ||
-      (ssgCtx.page === "leaf" && deptObj?.id === ssgCtx.deptId && subObj?.id === ssgCtx.subId && leafObj?.id === ssgCtx.leafId);
-    if (isExactSsgPage) return;
-  }
   const pageTitle = seoTitleByLang[coreState.lang] || seoTitleByLang.en;
   const pageDesc = seoDescByLang[coreState.lang] || seoDescByLang.en;
   const canonicalUrl = buildShareableUrl();
@@ -1929,7 +1948,7 @@ export function renderHomeExclusiveShowcase() {
           const slug = b.slugs?.[coreState.lang] || b.slug || b.id;
           const img = b.coverImage || "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=400&q=75";
           return `
-            <a href="blog.html?slug=${encodeURIComponent(slug)}&lang=${coreState.lang}" class="home-blog-card">
+            <a href="${getBaseRootUrl()}blog.html?slug=${encodeURIComponent(slug)}&lang=${coreState.lang}" class="home-blog-card">
               <img src="${escapeHtml(img)}" alt="${escapeHtml(title)}" loading="lazy" />
               <div>
                 <strong style="font-size:0.82rem; display:block; margin-bottom:3px;">${escapeHtml(title)}</strong>
@@ -4545,8 +4564,15 @@ export async function initParadiseCatalogCore() {
   bindCartAndWhatsappEvents();
 
   // ۲. نمایش آنی منوها از کش محلی (۰ میلی‌ثانیه) یا اسکلتون شیشه‌ای در اولین بازدید (هرگز صفحه خالی نمی‌ماند)
+const ssgCtxBoot = window.__SSG_CONTEXT__;
+  const hasSsgPreRenderedGrid = Boolean(
+    document.getElementById("visual-categories-grid")?.children.length ||
+    document.getElementById("products-catalog-grid")?.children.length
+  );
   const isPlainHomeLanding =
     !isSearchPage &&
+    !hasSsgPreRenderedGrid &&
+    (!ssgCtxBoot || ssgCtxBoot.page === "home") &&
     !initialOrderCode &&
     !initialItemsParam &&
     !initialParams.get("dept") &&
@@ -4555,10 +4581,9 @@ export async function initParadiseCatalogCore() {
     !initialParams.get("search");
 
   const hydratedInstant = hydrateInstantBootCache(isPlainHomeLanding);
-  if (!hydratedInstant && !initialParams.get("product") && !isSearchPage) {
+  if (!hydratedInstant && !hasSsgPreRenderedGrid && !initialParams.get("product") && !isSearchPage) {
     renderInitialCategorySkeletons();
-  }
-  renderSteppedCartUI();
+  }  renderSteppedCartUI();
 
   // ۳. دریافت غیرمسدودکننده نرخ ارز و موقعیت مکانی در پس‌زمینه (بدون معطل کردن نمایش کاتالوگ)
   initLiveCurrencyAndRegion(Boolean(initialOrderCode || initialItemsParam)).then(() => {
