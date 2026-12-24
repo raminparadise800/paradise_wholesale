@@ -337,6 +337,7 @@ function rewriteRelativeAssets(html, depth, lang) {
     });
     out = out.replace(/href=(["'])reviews\.html(?:\?[^"']*)?\1/gi, (_, quote) => `href=${quote}${prefix}${lang}/reviews/${quote}`);
     out = out.replace(/href=(["'])blog\.html(?:\?[^"']*)?\1/gi, (_, quote) => `href=${quote}${prefix}${lang}/blog/${quote}`);
+     out = out.replace(/href=(["'])\.\/\1/gi, (_, quote) => `href=${quote}${prefix}${lang === "en" ? "" : `${lang}/`}${quote}`);
   }
 
   out = safeReplace(out, /<html\s+lang="[^"]*"/i, `<html lang="${lang}"`);
@@ -707,24 +708,43 @@ function renderCatalogHtml({
     alternates
   });
 
-  html = safeReplace(html, /(<h1[^>]*id=["']view-context-heading["'][^>]*>)[\s\S]*?(<\/h1>)/i, `<h1 class="view-context-heading" id="view-context-heading">${escapeHtml(seo.h1)}</h1>`);
-  html = safeReplace(html, /(<p[^>]*id=["']view-context-subtitle["'][^>]*>)[\s\S]*?(<\/p>)/i, `<p class="view-context-subtitle" id="view-context-subtitle">${escapeHtml(seo.subtitle)}</p>`);
+html = safeReplace(
+    html,
+    /(<h1[^>]*id=["']view-context-heading["'][^>]*>)[\s\S]*?(<\/h1>)/i,
+    `<h1 class="view-context-title" id="view-context-heading">${escapeHtml(seo.h1)}</h1>`
+  );
+  html = safeReplace(
+    html,
+    /(<(?:span|p)[^>]*id=["']view-context-subtitle["'][^>]*>)[\s\S]*?(<\/(?:span|p)>)/i,
+    `<span class="view-context-subtitle" id="view-context-subtitle" data-i18n="homeSubtitle">${escapeHtml(seo.subtitle)}</span>`
+  );
 
   if (categoryCardsHtml) {
     html = safeReplace(
       html,
       /(<div[^>]*id=["']visual-categories-grid["'][^>]*>)[\s\S]*?(<\/div>)/i,
-      `<div class="visual-categories-grid" id="visual-categories-grid">\n${categoryCardsHtml}\n</div>`
+      `<div class="visual-cards-grid" id="visual-categories-grid">\n${categoryCardsHtml}\n</div>`
+    );
+  } else {
+    html = safeReplace(
+      html,
+      /<section\s+id=["']visual-categories-section["'][^>]*>/i,
+      `<section id="visual-categories-section" style="display:none;">`
     );
   }
+
   if (productCardsHtml) {
+    html = safeReplace(
+      html,
+      /<section\s+id=["']products-catalog-section["'][^>]*>/i,
+      `<section id="products-catalog-section" style="display:block;">`
+    );
     html = safeReplace(
       html,
       /(<div[^>]*id=["']products-catalog-grid["'][^>]*>)[\s\S]*?(<\/div>)/i,
       `<div class="products-catalog-grid" id="products-catalog-grid">\n${productCardsHtml}\n</div>`
     );
   }
-
   if (!isHome && seo.seoCopyHtml) {
     html = safeReplace(html, /(<footer\b)/i, `${seo.seoCopyHtml}\n<footer`);
   }
