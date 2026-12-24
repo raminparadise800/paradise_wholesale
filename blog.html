@@ -830,7 +830,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 10. CLEAN DYNAMIC BLOG ENGINE (SHARED CART + 5 SOCIALS + DIRECT WHATSAPP)
        ======================================================================== -->
   <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-lite.js";
     import {
       getFirestore,
       doc,
@@ -1400,9 +1400,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return true;
       });
 
-      const langParam = state.lang !== "en" ? `&lang=${state.lang}` : "";
-      const catalogHref = state.lang !== "en" ? `index.html?lang=${state.lang}` : "index.html";
-
+      const rootUrl = getBaseRootUrl();
+   const langParam = state.lang !== "en" ? `&lang=${state.lang}` : "";
+   const catalogHref = state.lang !== "en" ? `${rootUrl}index.html?lang=${state.lang}` : rootUrl;
       if (filtered.length === 0) {
         const emptyWaHref = buildWhatsAppHref(
           "Hello Paradise Wholesale Istanbul! I visited your B2B Blog and would like to receive your wholesale buying guide and VIP catalog."
@@ -1444,16 +1444,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               );
               return `
                 <article class="blog-card">
-                  <a href="blog.html?slug=${slugOrId}${langParam}" class="blog-media">
+                  <a href="${rootUrl}blog.html?slug=${slugOrId}${langParam}"" class="blog-media">
                     <img src="${img}" alt="${escapeHtml(title)}" loading="lazy" width="800" height="500" />
                   </a>
                   <div class="blog-content">
                     <span class="blog-tag">${cat}</span>
                     <h2 class="blog-title">
-                      <a href="blog.html?slug=${slugOrId}${langParam}">${escapeHtml(title)}</a>
+                      <a href="${rootUrl}blog.html?slug=${slugOrId}${langParam}"">${escapeHtml(title)}</a>
                     </h2>
                     <p class="blog-excerpt">${escapeHtml(excerpt)}</p>
-                    <a href="blog.html?slug=${slugOrId}${langParam}" style="margin-top:auto; font-size:0.84rem; font-weight:800; color:var(--gold-dark);">
+                    <a href="${rootUrl}blog.html?slug=${slugOrId}${langParam}"" style="margin-top:auto; font-size:0.84rem; font-weight:800; color:var(--gold-dark);">
                       ${escapeHtml(bt("readArticleBtn"))}
                     </a>
                   </div>
@@ -1596,8 +1596,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     function updateSEOAndSchemaForList() {
       if (isStaticSsgSameLang()) return;
-
-    function updateSEOAndSchemaForList() {
       const title = `${bt("heroTitle")} | Paradise Wholesale Clothing Istanbul`;
       const desc = bt("heroSubtitle");
 
@@ -1933,7 +1931,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       if (!listEl) return;
       if (state.cart.length === 0) {
-        const catalogHref = state.lang !== "en" ? `index.html?lang=${state.lang}` : "index.html";
+        const catalogHref = state.lang !== "en" ? `${getBaseRootUrl()}index.html?lang=${state.lang}` : getBaseRootUrl();
         listEl.innerHTML = `
           <div style="padding:36px 14px; text-align:center; color:#64748b; display:flex; flex-direction:column; align-items:center; gap:14px;">
             <div style="font-size:2.2rem;">🛒</div>
@@ -2200,7 +2198,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       const searchClear = document.querySelector(".search-clear-btn");
       searchInput?.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && searchInput.value.trim()) {
-          window.location.href = `search.html?q=${encodeURIComponent(searchInput.value.trim())}&lang=${state.lang}`;
+          window.location.href = `${getBaseRootUrl()}search.html?q=${encodeURIComponent(searchInput.value.trim())}&lang=${state.lang}`;
         }
       });
       searchClear?.addEventListener("click", () => {
