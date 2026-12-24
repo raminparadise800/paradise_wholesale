@@ -567,15 +567,19 @@ function buildCatalogPageSeo({ lang, level, dept, sub, leaf, products, childItem
 function renderStaticCategoryCardsHtml(items, lang, urlBuilder) {
   if (!items || items.length === 0) return "";
   return items
-    .map((item) => {
+    .map((item, idx) => {
       const label = escapeHtml(getLocalizedLabel(item, lang));
       const href = escapeHtml(urlBuilder(item));
       const img = escapeHtml(
         item.image || "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=500&q=75"
       );
+      const priorityAttrs =
+        idx < 4
+          ? 'loading="eager" fetchpriority="high" decoding="async"'
+          : 'loading="lazy" decoding="async"';
       return `
         <a href="${href}" class="visual-cat-card">
-          <img src="${img}" alt="${label}" loading="lazy" decoding="async" />
+          <img src="${img}" alt="${label}" width="400" height="500" ${priorityAttrs} />
           <div class="visual-cat-overlay">
             <div class="visual-cat-name">${label}</div>
             <div class="visual-cat-meta"><span>➔</span></div>
@@ -584,7 +588,6 @@ function renderStaticCategoryCardsHtml(items, lang, urlBuilder) {
     })
     .join("\n");
 }
-
 function renderStaticProductCardsHtml(products, lang) {
   if (!products || products.length === 0) return "";
   const unitTxt = lang === "it" ? "/ pz" : lang === "es" ? "/ ud" : "/ pc";
