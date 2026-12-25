@@ -535,7 +535,22 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         gap: 18px;
       }
     }
+/* افقی و تمام‌عرض شدن کارت آخر در موبایل وقتی تعداد کارت‌ها فرد است */
+    @media (max-width: 767px) {
+      .visual-cards-grid .visual-cat-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        aspect-ratio: 2 / 1;
+      }
+    }
 
+    /* افقی شدن کارت آخر در دسکتاپ فقط وقتی در ردیف آخر تک بیفتد (مثل ۵ یا ۹ کارت) */
+    @media (min-width: 1024px) {
+      .visual-cards-grid .visual-cat-card:last-child:nth-child(4n + 1) {
+        grid-column: 1 / -1;
+        aspect-ratio: 3.2 / 1;
+        max-height: 300px;
+      }
+    }
     .visual-cat-card {
       position: relative;
       border-radius: var(--radius-lg);
@@ -1458,46 +1473,37 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
        ======================================================================== -->
   <style>
     /* نوار دسترسی سریع صفحه اول به صفحات ریویو و وبلاگ (جلوگیری از صفحات یتیم برای سئو) */
-    .home-quick-hub-links {
+   .home-quick-hub-links {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 2px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .quick-hub-pill {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 13px;
-      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      border-radius: 12px;
       background: #fff;
       border: 1.5px solid var(--border);
       text-decoration: none;
       color: var(--text-main);
       box-shadow: var(--shadow-sm);
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease;
     }
 
     .quick-hub-pill:hover {
       border-color: var(--gold);
-      transform: translateY(-1px);
     }
 
     .quick-hub-pill strong {
-      display: block;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 800;
       color: var(--text-main);
+      white-space: nowrap;
     }
-
-    .quick-hub-pill span {
-      display: block;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
     /* آکاردئون پرسش و پاسخ داینامیک (FAQ) */
     .faq-accordion-list {
       display: flex;
@@ -1643,7 +1649,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <span id="txt-share-view" data-i18n="shareLink">Share Link</span>
       </button>
     </div>
-
+<!-- دسترسی سریع و ثابت به صفحات ریویو و بلاگ بالای کاتالوگ -->
+ <nav class="home-quick-hub-links" aria-label="Reviews and Blog">
+   <a href="reviews.html" class="quick-hub-pill" id="home-quick-reviews-link">
+     <strong data-i18n="hubReviewsTitle">⭐ Client Reviews</strong>
+     <span style="color:var(--gold-dark); font-weight:900;">➔</span>
+   </a>
+   <a href="blog.html" class="quick-hub-pill" id="home-quick-blog-link">
+     <strong data-i18n="hubBlogTitle">📝 B2B Blog</strong>
+     <span style="color:var(--emerald-dark); font-weight:900;">➔</span>
+   </a>
+ </nav>
     <!-- [SSG-CONTENT-START] -->
     <!-- ۱. شبکه کارت‌های تصویری بزرگ ۲ ستونه -->
     <section id="visual-categories-section">
@@ -1683,24 +1699,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
       </div>
 
-      <!-- لینک‌های مستقیم ورود به صفحات ریویو و بلاگ از صفحه اصلی -->
-      <div class="home-quick-hub-links">
-        <a href="reviews.html" class="quick-hub-pill" id="home-quick-reviews-link">
-          <div>
-            <strong data-i18n="hubReviewsTitle">⭐ Client Reviews</strong>
-            <span data-i18n="hubReviewsSub">Videos, Packing & Quality</span>
-          </div>
-          <span style="color:var(--gold-dark); font-weight:900;">➔</span>
-        </a>
-        <a href="blog.html" class="quick-hub-pill" id="home-quick-blog-link">
-          <div>
-            <strong data-i18n="hubBlogTitle">📝 B2B Blog</strong>
-            <span data-i18n="hubBlogSub">Cargo & Wholesale Guides</span>
-          </div>
-          <span style="color:var(--emerald-dark); font-weight:900;">➔</span>
-        </a>
-      </div>
-
+     
       <!-- بخش الف: ریل اختصاصی رضایت مشتریان (فقط رضایت مشتری + توزیع هوشمند کشورهای مختلف) -->
       <div class="showcase-block-card" id="home-reels-video-block" style="display:none;">
         <div class="showcase-block-header">
