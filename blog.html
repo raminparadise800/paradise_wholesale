@@ -336,11 +336,31 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       min-width: 0;
       max-width: 100%;
     }
-    .b2b-article-cta-box .top-bar-badge {
+  .b2b-article-cta-box .top-bar-badge {
       white-space: normal;
       display: inline-block;
       max-width: 100%;
-      line-height: 1.45;
+      line-height: 1.5;
+      border-radius: 12px;
+      padding: 8px 14px;
+      text-align: left;
+    }
+    .b2b-article-cta-box .btn {
+      white-space: normal;
+      max-width: 100%;
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.35;
+      padding: 12px 16px;
+    }
+    .b2b-article-cta-box .btn svg {
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .b2b-article-cta-box .btn {
+        width: auto;
+      }
     }
     .article-prose {
       overflow-wrap: break-word;
